@@ -1,0 +1,5 @@
+### Exception thrown when a room operation fails validation or state checks.
+exception: RoomException
+fields:
+  ### Human-readable error message explaining why the operation failed.
+  message: String
