@@ -1,0 +1,167 @@
+/* AUTOMATICALLY GENERATED CODE DO NOT MODIFY */
+/*   To generate run: "serverpod generate"    */
+
+// ignore_for_file: implementation_imports
+// ignore_for_file: library_private_types_in_public_api
+// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: public_member_api_docs
+// ignore_for_file: type_literal_in_constant_pattern
+// ignore_for_file: use_super_parameters
+// ignore_for_file: invalid_use_of_internal_member
+
+// ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:hide_and_seek_client/src/protocol/protocol.dart' as _ixol9uz8;
+import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import '../game/player_role.dart' as _i17f1jjo;
+import '../game/room.dart' as _idr5g09u;
+
+/// A player participating in a hide-and-seek room.
+abstract class Player
+    implements _isc.SerializableModel, _isc.ProtocolSerialization {
+  Player._({
+    this.id,
+    required this.name,
+    required this.roomId,
+    this.room,
+    bool? isHost,
+    this.role,
+  }) : isHost = isHost ?? false;
+
+  factory Player({
+    int? id,
+    required String name,
+    required int roomId,
+    _idr5g09u.Room? room,
+    bool? isHost,
+    _i17f1jjo.PlayerRole? role,
+  }) = _PlayerImpl;
+
+  factory Player.fromJson(Map<String, dynamic> jsonSerialization) {
+    return Player(
+      id: jsonSerialization['id'] as int?,
+      name: jsonSerialization['name'] as String,
+      roomId: jsonSerialization['roomId'] as int,
+      room: jsonSerialization['room'] == null
+          ? null
+          : _ixol9uz8.Protocol().deserialize<_idr5g09u.Room>(
+              jsonSerialization['room'],
+            ),
+      isHost: jsonSerialization['isHost'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['isHost']),
+      role: jsonSerialization['role'] == null
+          ? null
+          : _i17f1jjo.PlayerRole.fromJson(
+              (jsonSerialization['role'] as String),
+            ),
+    );
+  }
+
+  /// The database id, set if the object has been inserted into the
+  /// database or if it has been fetched from the database. Otherwise,
+  /// the id will be null.
+  int? id;
+
+  /// Display name of the player.
+  String name;
+
+  int roomId;
+
+  /// The room this player belongs to.
+  _idr5g09u.Room? room;
+
+  /// Whether this player is the host of the room.
+  bool isHost;
+
+  /// Optional role assigned to the player once the game starts.
+  _i17f1jjo.PlayerRole? role;
+
+  /// Returns a shallow copy of this [Player]
+  /// with some or all fields replaced by the given arguments.
+  @_isc.useResult
+  Player copyWith({
+    int? id,
+    String? name,
+    int? roomId,
+    _idr5g09u.Room? room = const _UndefinedPlayer$room(),
+    bool? isHost,
+    _i17f1jjo.PlayerRole? role,
+  });
+  @override
+  Map<String, dynamic> toJson() {
+    return {
+      '__className__': 'Player',
+      if (id != null) 'id': id,
+      'name': name,
+      'roomId': roomId,
+      if (room != null) 'room': room?.toJson(),
+      'isHost': isHost,
+      if (role != null) 'role': role?.toJson(),
+    };
+  }
+
+  @override
+  Map<String, dynamic> toJsonForProtocol() {
+    return {
+      '__className__': 'Player',
+      if (id != null) 'id': id,
+      'name': name,
+      'roomId': roomId,
+      if (room != null) 'room': room?.toJsonForProtocol(),
+      'isHost': isHost,
+      if (role != null) 'role': role?.toJson(),
+    };
+  }
+
+  @override
+  String toString() {
+    return _isc.SerializationManager.encode(this);
+  }
+}
+
+class _Undefined {}
+
+class _UndefinedPlayer$room extends _isc.UndefinedSentinel
+    implements _idr5g09u.Room {
+  const _UndefinedPlayer$room();
+}
+
+class _PlayerImpl extends Player {
+  _PlayerImpl({
+    int? id,
+    required String name,
+    required int roomId,
+    _idr5g09u.Room? room,
+    bool? isHost,
+    _i17f1jjo.PlayerRole? role,
+  }) : super._(
+         id: id,
+         name: name,
+         roomId: roomId,
+         room: room,
+         isHost: isHost,
+         role: role,
+       );
+
+  /// Returns a shallow copy of this [Player]
+  /// with some or all fields replaced by the given arguments.
+  @_isc.useResult
+  @override
+  Player copyWith({
+    Object? id = _Undefined,
+    String? name,
+    int? roomId,
+    _idr5g09u.Room? room = const _UndefinedPlayer$room(),
+    bool? isHost,
+    Object? role = _Undefined,
+  }) {
+    return Player(
+      id: id is int? ? id : this.id,
+      name: name ?? this.name,
+      roomId: roomId ?? this.roomId,
+      room: room is _isc.UndefinedSentinel ? this.room?.copyWith() : room,
+      isHost: isHost ?? this.isHost,
+      role: role is _i17f1jjo.PlayerRole? ? role : this.role,
+    );
+  }
+}
