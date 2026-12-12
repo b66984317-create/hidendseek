@@ -1,0 +1,6 @@
+### The lifecycle status of a hide-and-seek room.
+enum: RoomStatus
+values:
+  - waiting
+  - playing
+  - finished
