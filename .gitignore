@@ -1,0 +1,39 @@
+# Files and directories created by pub
+.dart_tool/
+.packages
+
+# Pubspec overrides
+pubspec_overrides.yaml
+
+# Agents
+.dart_skills/
+.agents/
+.claude/
+.gemini/
+.cursor/
+.vscode/mcp.json
+.codex/
+.mcp.json
+.opencode/
+opencode.json
+.config/
+
+# Serverpod Cloud CLI
+.scloud/
+
+# Secrets & signing keys
+**/config/passwords.yaml
+**/config/firebase_service_account_key.json
+**/key.properties
+**/*.keystore
+**/*.jks
+**/*.p12
+**/*.pem
+**/*.key
+.env
+.env.*
+**/google-services.json
+**/GoogleService-Info.plist
+
+# Kotlin / Gradle caches
+**/.kotlin/
