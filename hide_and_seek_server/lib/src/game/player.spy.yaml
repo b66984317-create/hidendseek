@@ -1,0 +1,12 @@
+### A player participating in a hide-and-seek room.
+class: Player
+table: player
+fields:
+  ### Display name of the player.
+  name: String
+  ### The room this player belongs to.
+  room: Room?, relation(name=room_players, onDelete=Cascade)
+  ### Whether this player is the host of the room.
+  isHost: bool, default=false
+  ### Optional role assigned to the player once the game starts.
+  role: PlayerRole?

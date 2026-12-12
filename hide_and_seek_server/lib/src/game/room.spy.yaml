@@ -1,0 +1,16 @@
+### A multiplayer hide-and-seek game room.
+class: Room
+table: room
+fields:
+  ### Unique code used by players to join the room.
+  joinCode: String
+  ### Current lifecycle status of the room.
+  status: RoomStatus, default=waiting
+  ### Timestamp when the room was created.
+  createdAt: DateTime, default=now
+  ### Players currently in this room.
+  players: List<Player>?, relation(name=room_players)
+indexes:
+  room_join_code_idx:
+    fields: joinCode
+    unique: true
