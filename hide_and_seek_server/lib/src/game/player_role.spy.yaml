@@ -1,0 +1,5 @@
+### The role assigned to a player in a hide-and-seek game.
+enum: PlayerRole
+values:
+  - chaser
+  - hider
