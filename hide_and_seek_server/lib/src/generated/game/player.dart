@@ -14,6 +14,7 @@
 import 'dart:async' as _ida;
 import 'package:hide_and_seek_server/src/generated/protocol.dart' as _ig1djfyx;
 import 'package:serverpod/serverpod.dart' as _is;
+import '../game/game_mode.dart' as _in8sp60c;
 import '../game/player_role.dart' as _i17f1jjo;
 import '../game/room.dart' as _idr5g09u;
 import '../game/user.dart' as _in0nbgfp;
@@ -28,6 +29,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     this.room,
     bool? isHost,
     this.role,
+    this.modeVote,
+    this.hidingTimeVote,
   }) : isHost = isHost ?? false;
 
   factory Player({
@@ -38,6 +41,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     _idr5g09u.Room? room,
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
+    _in8sp60c.GameMode? modeVote,
+    int? hidingTimeVote,
   }) = _PlayerImpl;
 
   factory Player.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -63,6 +68,12 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
           : _i17f1jjo.PlayerRole.fromJson(
               (jsonSerialization['role'] as String),
             ),
+      modeVote: jsonSerialization['modeVote'] == null
+          ? null
+          : _in8sp60c.GameMode.fromJson(
+              (jsonSerialization['modeVote'] as String),
+            ),
+      hidingTimeVote: jsonSerialization['hidingTimeVote'] as int?,
     );
   }
 
@@ -89,6 +100,12 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
   /// Optional role assigned to the player once the game starts.
   _i17f1jjo.PlayerRole? role;
 
+  /// This player's latest game mode vote.
+  _in8sp60c.GameMode? modeVote;
+
+  /// This player's latest hiding time vote in whole minutes.
+  int? hidingTimeVote;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -103,6 +120,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     _idr5g09u.Room? room = const _UndefinedPlayer$room(),
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
+    _in8sp60c.GameMode? modeVote,
+    int? hidingTimeVote,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -115,6 +134,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
       if (room != null) 'room': room?.toJson(),
       'isHost': isHost,
       if (role != null) 'role': role?.toJson(),
+      if (modeVote != null) 'modeVote': modeVote?.toJson(),
+      if (hidingTimeVote != null) 'hidingTimeVote': hidingTimeVote,
     };
   }
 
@@ -129,6 +150,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
       if (room != null) 'room': room?.toJsonForProtocol(),
       'isHost': isHost,
       if (role != null) 'role': role?.toJson(),
+      if (modeVote != null) 'modeVote': modeVote?.toJson(),
+      if (hidingTimeVote != null) 'hidingTimeVote': hidingTimeVote,
     };
   }
 
@@ -187,6 +210,8 @@ class _PlayerImpl extends Player {
     _idr5g09u.Room? room,
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
+    _in8sp60c.GameMode? modeVote,
+    int? hidingTimeVote,
   }) : super._(
          id: id,
          userId: userId,
@@ -195,6 +220,8 @@ class _PlayerImpl extends Player {
          room: room,
          isHost: isHost,
          role: role,
+         modeVote: modeVote,
+         hidingTimeVote: hidingTimeVote,
        );
 
   /// Returns a shallow copy of this [Player]
@@ -209,6 +236,8 @@ class _PlayerImpl extends Player {
     _idr5g09u.Room? room = const _UndefinedPlayer$room(),
     bool? isHost,
     Object? role = _Undefined,
+    Object? modeVote = _Undefined,
+    Object? hidingTimeVote = _Undefined,
   }) {
     return Player(
       id: id is int? ? id : this.id,
@@ -218,6 +247,10 @@ class _PlayerImpl extends Player {
       room: room is _is.UndefinedSentinel ? this.room?.copyWith() : room,
       isHost: isHost ?? this.isHost,
       role: role is _i17f1jjo.PlayerRole? ? role : this.role,
+      modeVote: modeVote is _in8sp60c.GameMode? ? modeVote : this.modeVote,
+      hidingTimeVote: hidingTimeVote is int?
+          ? hidingTimeVote
+          : this.hidingTimeVote,
     );
   }
 }
@@ -246,6 +279,18 @@ class PlayerUpdateTable extends _is.UpdateTable<PlayerTable> {
     table.role,
     value,
   );
+
+  _is.ColumnValue<_in8sp60c.GameMode, _in8sp60c.GameMode> modeVote(
+    _in8sp60c.GameMode? value,
+  ) => _is.ColumnValue(
+    table.modeVote,
+    value,
+  );
+
+  _is.ColumnValue<int, int> hidingTimeVote(int? value) => _is.ColumnValue(
+    table.hidingTimeVote,
+    value,
+  );
 }
 
 class PlayerTable extends _is.Table<int?> {
@@ -269,6 +314,15 @@ class PlayerTable extends _is.Table<int?> {
       this,
       _is.EnumSerialization.byName,
     );
+    modeVote = _is.ColumnEnum(
+      'modeVote',
+      this,
+      _is.EnumSerialization.byName,
+    );
+    hidingTimeVote = _is.ColumnInt(
+      'hidingTimeVote',
+      this,
+    );
   }
 
   late final PlayerUpdateTable updateTable;
@@ -288,6 +342,12 @@ class PlayerTable extends _is.Table<int?> {
 
   /// Optional role assigned to the player once the game starts.
   late final _is.ColumnEnum<_i17f1jjo.PlayerRole> role;
+
+  /// This player's latest game mode vote.
+  late final _is.ColumnEnum<_in8sp60c.GameMode> modeVote;
+
+  /// This player's latest hiding time vote in whole minutes.
+  late final _is.ColumnInt hidingTimeVote;
 
   _in0nbgfp.UserTable get user {
     if (_user != null) return _user!;
@@ -322,6 +382,8 @@ class PlayerTable extends _is.Table<int?> {
     roomId,
     isHost,
     role,
+    modeVote,
+    hidingTimeVote,
   ];
 
   @override

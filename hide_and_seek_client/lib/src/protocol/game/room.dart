@@ -12,6 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:hide_and_seek_client/src/protocol/protocol.dart' as _ixol9uz8;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import '../game/game_mode.dart' as _in8sp60c;
 import '../game/player.dart' as _ibfaeedy;
 import '../game/room_status.dart' as _ir0hoo7j;
 
@@ -22,6 +23,12 @@ abstract class Room
     this.id,
     required this.joinCode,
     _ir0hoo7j.RoomStatus? status,
+    this.gameMode,
+    this.hidingTimeMinutes,
+    this.startedAt,
+    this.hidingEndsAt,
+    this.huntEndsAt,
+    this.endedAt,
     DateTime? createdAt,
     this.players,
   }) : status = status ?? _ir0hoo7j.RoomStatus.waiting,
@@ -31,6 +38,12 @@ abstract class Room
     int? id,
     required String joinCode,
     _ir0hoo7j.RoomStatus? status,
+    _in8sp60c.GameMode? gameMode,
+    int? hidingTimeMinutes,
+    DateTime? startedAt,
+    DateTime? hidingEndsAt,
+    DateTime? huntEndsAt,
+    DateTime? endedAt,
     DateTime? createdAt,
     List<_ibfaeedy.Player>? players,
   }) = _RoomImpl;
@@ -44,6 +57,28 @@ abstract class Room
           : _ir0hoo7j.RoomStatus.fromJson(
               (jsonSerialization['status'] as String),
             ),
+      gameMode: jsonSerialization['gameMode'] == null
+          ? null
+          : _in8sp60c.GameMode.fromJson(
+              (jsonSerialization['gameMode'] as String),
+            ),
+      hidingTimeMinutes: jsonSerialization['hidingTimeMinutes'] as int?,
+      startedAt: jsonSerialization['startedAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['startedAt']),
+      hidingEndsAt: jsonSerialization['hidingEndsAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(
+              jsonSerialization['hidingEndsAt'],
+            ),
+      huntEndsAt: jsonSerialization['huntEndsAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(
+              jsonSerialization['huntEndsAt'],
+            ),
+      endedAt: jsonSerialization['endedAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['endedAt']),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -66,6 +101,24 @@ abstract class Room
   /// Current lifecycle status of the room.
   _ir0hoo7j.RoomStatus status;
 
+  /// Mode chosen when the host starts the game.
+  _in8sp60c.GameMode? gameMode;
+
+  /// The averaged hiding time in minutes.
+  int? hidingTimeMinutes;
+
+  /// When the host started the game.
+  DateTime? startedAt;
+
+  /// When the hiding phase ends.
+  DateTime? hidingEndsAt;
+
+  /// When the timed hunt ends; null for Unlimited mode.
+  DateTime? huntEndsAt;
+
+  /// When the game was marked finished.
+  DateTime? endedAt;
+
   /// Timestamp when the room was created.
   DateTime createdAt;
 
@@ -79,6 +132,12 @@ abstract class Room
     int? id,
     String? joinCode,
     _ir0hoo7j.RoomStatus? status,
+    _in8sp60c.GameMode? gameMode,
+    int? hidingTimeMinutes,
+    DateTime? startedAt = const _isc.$UndefinedDateTime(),
+    DateTime? hidingEndsAt = const _isc.$UndefinedDateTime(),
+    DateTime? huntEndsAt = const _isc.$UndefinedDateTime(),
+    DateTime? endedAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
     List<_ibfaeedy.Player>? players =
         const _isc.$UndefinedList<_ibfaeedy.Player>(),
@@ -90,6 +149,12 @@ abstract class Room
       if (id != null) 'id': id,
       'joinCode': joinCode,
       'status': status.toJson(),
+      if (gameMode != null) 'gameMode': gameMode?.toJson(),
+      if (hidingTimeMinutes != null) 'hidingTimeMinutes': hidingTimeMinutes,
+      if (startedAt != null) 'startedAt': startedAt?.toJson(),
+      if (hidingEndsAt != null) 'hidingEndsAt': hidingEndsAt?.toJson(),
+      if (huntEndsAt != null) 'huntEndsAt': huntEndsAt?.toJson(),
+      if (endedAt != null) 'endedAt': endedAt?.toJson(),
       'createdAt': createdAt.toJson(),
       if (players != null)
         'players': players?.toJson(valueToJson: (v) => v.toJson()),
@@ -103,6 +168,12 @@ abstract class Room
       if (id != null) 'id': id,
       'joinCode': joinCode,
       'status': status.toJson(),
+      if (gameMode != null) 'gameMode': gameMode?.toJson(),
+      if (hidingTimeMinutes != null) 'hidingTimeMinutes': hidingTimeMinutes,
+      if (startedAt != null) 'startedAt': startedAt?.toJson(),
+      if (hidingEndsAt != null) 'hidingEndsAt': hidingEndsAt?.toJson(),
+      if (huntEndsAt != null) 'huntEndsAt': huntEndsAt?.toJson(),
+      if (endedAt != null) 'endedAt': endedAt?.toJson(),
       'createdAt': createdAt.toJson(),
       if (players != null)
         'players': players?.toJson(valueToJson: (v) => v.toJsonForProtocol()),
@@ -122,12 +193,24 @@ class _RoomImpl extends Room {
     int? id,
     required String joinCode,
     _ir0hoo7j.RoomStatus? status,
+    _in8sp60c.GameMode? gameMode,
+    int? hidingTimeMinutes,
+    DateTime? startedAt,
+    DateTime? hidingEndsAt,
+    DateTime? huntEndsAt,
+    DateTime? endedAt,
     DateTime? createdAt,
     List<_ibfaeedy.Player>? players,
   }) : super._(
          id: id,
          joinCode: joinCode,
          status: status,
+         gameMode: gameMode,
+         hidingTimeMinutes: hidingTimeMinutes,
+         startedAt: startedAt,
+         hidingEndsAt: hidingEndsAt,
+         huntEndsAt: huntEndsAt,
+         endedAt: endedAt,
          createdAt: createdAt,
          players: players,
        );
@@ -140,6 +223,12 @@ class _RoomImpl extends Room {
     Object? id = _Undefined,
     String? joinCode,
     _ir0hoo7j.RoomStatus? status,
+    Object? gameMode = _Undefined,
+    Object? hidingTimeMinutes = _Undefined,
+    DateTime? startedAt = const _isc.$UndefinedDateTime(),
+    DateTime? hidingEndsAt = const _isc.$UndefinedDateTime(),
+    DateTime? huntEndsAt = const _isc.$UndefinedDateTime(),
+    DateTime? endedAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
     List<_ibfaeedy.Player>? players =
         const _isc.$UndefinedList<_ibfaeedy.Player>(),
@@ -148,6 +237,20 @@ class _RoomImpl extends Room {
       id: id is int? ? id : this.id,
       joinCode: joinCode ?? this.joinCode,
       status: status ?? this.status,
+      gameMode: gameMode is _in8sp60c.GameMode? ? gameMode : this.gameMode,
+      hidingTimeMinutes: hidingTimeMinutes is int?
+          ? hidingTimeMinutes
+          : this.hidingTimeMinutes,
+      startedAt: startedAt is _isc.UndefinedSentinel
+          ? this.startedAt
+          : startedAt,
+      hidingEndsAt: hidingEndsAt is _isc.UndefinedSentinel
+          ? this.hidingEndsAt
+          : hidingEndsAt,
+      huntEndsAt: huntEndsAt is _isc.UndefinedSentinel
+          ? this.huntEndsAt
+          : huntEndsAt,
+      endedAt: endedAt is _isc.UndefinedSentinel ? this.endedAt : endedAt,
       createdAt: createdAt ?? this.createdAt,
       players: players is _isc.UndefinedSentinel
           ? this.players?.map((e0) => e0.copyWith()).toList()

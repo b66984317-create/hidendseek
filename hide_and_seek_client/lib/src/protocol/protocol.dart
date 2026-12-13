@@ -18,6 +18,8 @@ import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'game/game_mode.dart' as _iq93n39m;
+import 'game/game_phase.dart' as _ide2h629;
 import 'game/lobby.dart' as _i5weu4zp;
 import 'game/player.dart' as _id5q07gg;
 import 'game/player_role.dart' as _i0i5sb8w;
@@ -27,6 +29,8 @@ import 'game/room_status.dart' as _iut5ah7w;
 import 'game/user.dart' as _iq7ziw5h;
 import 'game/user_exception.dart' as _ir5lp26h;
 import 'greetings/greeting.dart' as _izw8z7ou;
+export 'game/game_mode.dart';
+export 'game/game_phase.dart';
 export 'game/lobby.dart';
 export 'game/player.dart';
 export 'game/player_role.dart';
@@ -51,6 +55,8 @@ class Protocol extends _isc.SerializationManager
       _isc.ProtocolDeserialization.cached(
         this,
         types: const [
+          _isc.getType<_iq93n39m.GameMode>,
+          _isc.getType<_ide2h629.GamePhase>,
           _isc.getType<_i5weu4zp.Lobby>,
           _isc.getType<_id5q07gg.Player>,
           _isc.getType<_i0i5sb8w.PlayerRole>,
@@ -60,6 +66,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_iq7ziw5h.User>,
           _isc.getType<_ir5lp26h.UserException>,
           _isc.getType<_izw8z7ou.Greeting>,
+          _isc.getType<_iq93n39m.GameMode?>,
+          _isc.getType<_ide2h629.GamePhase?>,
           _isc.getType<_i5weu4zp.Lobby?>,
           _isc.getType<_id5q07gg.Player?>,
           _isc.getType<_i0i5sb8w.PlayerRole?>,
@@ -78,6 +86,8 @@ class Protocol extends _isc.SerializationManager
           _iacc.Protocol.new,
         ],
         classNames: const [
+          'GameMode',
+          'GamePhase',
           'Lobby',
           'Player',
           'PlayerRole',
@@ -114,6 +124,12 @@ class Protocol extends _isc.SerializationManager
       }
     }
 
+    if (t == _iq93n39m.GameMode) {
+      return _iq93n39m.GameMode.fromJson(data) as T;
+    }
+    if (t == _ide2h629.GamePhase) {
+      return _ide2h629.GamePhase.fromJson(data) as T;
+    }
     if (t == _i5weu4zp.Lobby) {
       return _i5weu4zp.Lobby.fromJson(data) as T;
     }
@@ -140,6 +156,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
+    }
+    if (t == _isc.getType<_iq93n39m.GameMode?>()) {
+      return (data != null ? _iq93n39m.GameMode.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ide2h629.GamePhase?>()) {
+      return (data != null ? _ide2h629.GamePhase.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_i5weu4zp.Lobby?>()) {
       return (data != null ? _i5weu4zp.Lobby.fromJson(data) : null) as T;
@@ -205,6 +227,8 @@ class Protocol extends _isc.SerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _iq93n39m.GameMode => 'GameMode',
+      _ide2h629.GamePhase => 'GamePhase',
       _i5weu4zp.Lobby => 'Lobby',
       _id5q07gg.Player => 'Player',
       _i0i5sb8w.PlayerRole => 'PlayerRole',
@@ -231,6 +255,10 @@ class Protocol extends _isc.SerializationManager
     }
 
     switch (data) {
+      case _iq93n39m.GameMode():
+        return 'GameMode';
+      case _ide2h629.GamePhase():
+        return 'GamePhase';
       case _i5weu4zp.Lobby():
         return 'Lobby';
       case _id5q07gg.Player():
@@ -270,6 +298,12 @@ class Protocol extends _isc.SerializationManager
     var dataClassName = data['className'];
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
+    }
+    if (dataClassName == 'GameMode') {
+      return deserialize<_iq93n39m.GameMode>(data['data']);
+    }
+    if (dataClassName == 'GamePhase') {
+      return deserialize<_ide2h629.GamePhase>(data['data']);
     }
     if (dataClassName == 'Lobby') {
       return deserialize<_i5weu4zp.Lobby>(data['data']);

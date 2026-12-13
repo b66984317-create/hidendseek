@@ -16,6 +16,9 @@ jwtRefresh:
 room:
   - createRoom:
   - joinRoom:
+  - submitVote:
+  - startGame:
+  - getGameState:
   - listPlayers:
   - watchLobby:
 user:

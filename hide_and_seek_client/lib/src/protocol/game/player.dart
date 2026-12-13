@@ -12,6 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:hide_and_seek_client/src/protocol/protocol.dart' as _ixol9uz8;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import '../game/game_mode.dart' as _in8sp60c;
 import '../game/player_role.dart' as _i17f1jjo;
 import '../game/room.dart' as _idr5g09u;
 import '../game/user.dart' as _in0nbgfp;
@@ -27,6 +28,8 @@ abstract class Player
     this.room,
     bool? isHost,
     this.role,
+    this.modeVote,
+    this.hidingTimeVote,
   }) : isHost = isHost ?? false;
 
   factory Player({
@@ -37,6 +40,8 @@ abstract class Player
     _idr5g09u.Room? room,
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
+    _in8sp60c.GameMode? modeVote,
+    int? hidingTimeVote,
   }) = _PlayerImpl;
 
   factory Player.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -62,6 +67,12 @@ abstract class Player
           : _i17f1jjo.PlayerRole.fromJson(
               (jsonSerialization['role'] as String),
             ),
+      modeVote: jsonSerialization['modeVote'] == null
+          ? null
+          : _in8sp60c.GameMode.fromJson(
+              (jsonSerialization['modeVote'] as String),
+            ),
+      hidingTimeVote: jsonSerialization['hidingTimeVote'] as int?,
     );
   }
 
@@ -86,6 +97,12 @@ abstract class Player
   /// Optional role assigned to the player once the game starts.
   _i17f1jjo.PlayerRole? role;
 
+  /// This player's latest game mode vote.
+  _in8sp60c.GameMode? modeVote;
+
+  /// This player's latest hiding time vote in whole minutes.
+  int? hidingTimeVote;
+
   /// Returns a shallow copy of this [Player]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -97,6 +114,8 @@ abstract class Player
     _idr5g09u.Room? room = const _UndefinedPlayer$room(),
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
+    _in8sp60c.GameMode? modeVote,
+    int? hidingTimeVote,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -109,6 +128,8 @@ abstract class Player
       if (room != null) 'room': room?.toJson(),
       'isHost': isHost,
       if (role != null) 'role': role?.toJson(),
+      if (modeVote != null) 'modeVote': modeVote?.toJson(),
+      if (hidingTimeVote != null) 'hidingTimeVote': hidingTimeVote,
     };
   }
 
@@ -123,6 +144,8 @@ abstract class Player
       if (room != null) 'room': room?.toJsonForProtocol(),
       'isHost': isHost,
       if (role != null) 'role': role?.toJson(),
+      if (modeVote != null) 'modeVote': modeVote?.toJson(),
+      if (hidingTimeVote != null) 'hidingTimeVote': hidingTimeVote,
     };
   }
 
@@ -153,6 +176,8 @@ class _PlayerImpl extends Player {
     _idr5g09u.Room? room,
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
+    _in8sp60c.GameMode? modeVote,
+    int? hidingTimeVote,
   }) : super._(
          id: id,
          userId: userId,
@@ -161,6 +186,8 @@ class _PlayerImpl extends Player {
          room: room,
          isHost: isHost,
          role: role,
+         modeVote: modeVote,
+         hidingTimeVote: hidingTimeVote,
        );
 
   /// Returns a shallow copy of this [Player]
@@ -175,6 +202,8 @@ class _PlayerImpl extends Player {
     _idr5g09u.Room? room = const _UndefinedPlayer$room(),
     bool? isHost,
     Object? role = _Undefined,
+    Object? modeVote = _Undefined,
+    Object? hidingTimeVote = _Undefined,
   }) {
     return Player(
       id: id is int? ? id : this.id,
@@ -184,6 +213,10 @@ class _PlayerImpl extends Player {
       room: room is _isc.UndefinedSentinel ? this.room?.copyWith() : room,
       isHost: isHost ?? this.isHost,
       role: role is _i17f1jjo.PlayerRole? ? role : this.role,
+      modeVote: modeVote is _in8sp60c.GameMode? ? modeVote : this.modeVote,
+      hidingTimeVote: hidingTimeVote is int?
+          ? hidingTimeVote
+          : this.hidingTimeVote,
     );
   }
 }

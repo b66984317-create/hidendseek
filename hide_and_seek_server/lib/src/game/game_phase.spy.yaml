@@ -1,0 +1,7 @@
+### Current phase of a room's game.
+enum: GamePhase
+values:
+  - lobby
+  - hiding
+  - hunting
+  - finished

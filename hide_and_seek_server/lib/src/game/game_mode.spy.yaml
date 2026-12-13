@@ -1,0 +1,6 @@
+### Game mode chosen by the room vote.
+enum: GameMode
+values:
+  - simple
+  - unlimited
+  - zombie

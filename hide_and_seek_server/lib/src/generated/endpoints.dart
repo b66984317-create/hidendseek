@@ -10,6 +10,8 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:hide_and_seek_server/src/generated/game/game_mode.dart'
+    as _inrwkwz0;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -405,6 +407,93 @@ class Endpoints extends _is.EndpointDispatch {
                 params['joinCode'],
                 params['userId'],
               ),
+        ),
+        'submitVote': _is.MethodConnector(
+          name: 'submitVote',
+          params: {
+            'joinCode': _is.ParameterDescription(
+              name: 'joinCode',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'mode': _is.ParameterDescription(
+              name: 'mode',
+              type: _is.getType<_inrwkwz0.GameMode>(),
+              nullable: false,
+            ),
+            'hidingTimeMinutes': _is.ParameterDescription(
+              name: 'hidingTimeMinutes',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _ingwv9y8.RoomEndpoint).submitVote(
+                    session,
+                    params['joinCode'],
+                    params['userId'],
+                    params['mode'],
+                    params['hidingTimeMinutes'],
+                  ),
+        ),
+        'startGame': _is.MethodConnector(
+          name: 'startGame',
+          params: {
+            'joinCode': _is.ParameterDescription(
+              name: 'joinCode',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _ingwv9y8.RoomEndpoint).startGame(
+                    session,
+                    params['joinCode'],
+                    params['userId'],
+                  ),
+        ),
+        'getGameState': _is.MethodConnector(
+          name: 'getGameState',
+          params: {
+            'joinCode': _is.ParameterDescription(
+              name: 'joinCode',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _ingwv9y8.RoomEndpoint).getGameState(
+                    session,
+                    params['joinCode'],
+                    params['userId'],
+                  ),
         ),
         'listPlayers': _is.MethodConnector(
           name: 'listPlayers',

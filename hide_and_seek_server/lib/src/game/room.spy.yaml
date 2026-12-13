@@ -6,6 +6,18 @@ fields:
   joinCode: String
   ### Current lifecycle status of the room.
   status: RoomStatus, default=waiting
+  ### Mode chosen when the host starts the game.
+  gameMode: GameMode?
+  ### The averaged hiding time in minutes.
+  hidingTimeMinutes: int?
+  ### When the host started the game.
+  startedAt: DateTime?
+  ### When the hiding phase ends.
+  hidingEndsAt: DateTime?
+  ### When the timed hunt ends; null for Unlimited mode.
+  huntEndsAt: DateTime?
+  ### When the game was marked finished.
+  endedAt: DateTime?
   ### Timestamp when the room was created.
   createdAt: DateTime, default=now
   ### Players currently in this room.

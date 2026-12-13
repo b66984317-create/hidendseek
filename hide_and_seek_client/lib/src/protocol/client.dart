@@ -11,6 +11,8 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
+import 'package:hide_and_seek_client/src/protocol/game/game_mode.dart'
+    as _ip29fwo1;
 import 'package:hide_and_seek_client/src/protocol/game/lobby.dart' as _i5qa9rnm;
 import 'package:hide_and_seek_client/src/protocol/game/player.dart'
     as _i8rj7god;
@@ -374,13 +376,56 @@ class EndpointRoom extends _isc.EndpointRef {
         {'userId': userId},
       );
 
-  /// Adds a player to an existing room if the room is currently waiting.
+  /// Adds a player to an existing waiting room.
   _ida.Future<_i8rj7god.Player> joinRoom(
     String joinCode,
     int userId,
   ) => caller.callServerEndpoint<_i8rj7god.Player>(
     'room',
     'joinRoom',
+    {
+      'joinCode': joinCode,
+      'userId': userId,
+    },
+  );
+
+  /// Saves both of the player's latest votes while the room is in the lobby.
+  _ida.Future<_i5qa9rnm.Lobby> submitVote(
+    String joinCode,
+    int userId,
+    _ip29fwo1.GameMode mode,
+    int hidingTimeMinutes,
+  ) => caller.callServerEndpoint<_i5qa9rnm.Lobby>(
+    'room',
+    'submitVote',
+    {
+      'joinCode': joinCode,
+      'userId': userId,
+      'mode': mode,
+      'hidingTimeMinutes': hidingTimeMinutes,
+    },
+  );
+
+  /// Starts the game after validating the host, player count, and room state.
+  _ida.Future<_i5qa9rnm.Lobby> startGame(
+    String joinCode,
+    int userId,
+  ) => caller.callServerEndpoint<_i5qa9rnm.Lobby>(
+    'room',
+    'startGame',
+    {
+      'joinCode': joinCode,
+      'userId': userId,
+    },
+  );
+
+  /// Returns the server-calculated phase and remaining time for a room member.
+  _ida.Future<_i5qa9rnm.Lobby> getGameState(
+    String joinCode,
+    int userId,
+  ) => caller.callServerEndpoint<_i5qa9rnm.Lobby>(
+    'room',
+    'getGameState',
     {
       'joinCode': joinCode,
       'userId': userId,

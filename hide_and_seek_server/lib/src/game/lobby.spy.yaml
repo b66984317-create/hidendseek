@@ -3,5 +3,17 @@ class: Lobby
 fields:
   ### Join code for the room.
   joinCode: String
+  ### Current room lifecycle status.
+  status: RoomStatus
+  ### Current server-calculated game phase.
+  phase: GamePhase
+  ### Chosen game mode after the host starts.
+  gameMode: GameMode?
+  ### Chosen hiding time in minutes.
+  hidingTimeMinutes: int?
+  ### Seconds remaining in the active timed phase.
+  secondsRemaining: int?
+  ### Current server time used for the snapshot.
+  serverTime: DateTime
   ### Players in the room, including the host, oldest membership first.
   players: List<Player>

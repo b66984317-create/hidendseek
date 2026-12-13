@@ -14,6 +14,7 @@
 import 'dart:async' as _ida;
 import 'package:hide_and_seek_server/src/generated/protocol.dart' as _ig1djfyx;
 import 'package:serverpod/serverpod.dart' as _is;
+import '../game/game_mode.dart' as _in8sp60c;
 import '../game/player.dart' as _ibfaeedy;
 import '../game/room_status.dart' as _ir0hoo7j;
 
@@ -23,6 +24,12 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     this.id,
     required this.joinCode,
     _ir0hoo7j.RoomStatus? status,
+    this.gameMode,
+    this.hidingTimeMinutes,
+    this.startedAt,
+    this.hidingEndsAt,
+    this.huntEndsAt,
+    this.endedAt,
     DateTime? createdAt,
     this.players,
   }) : status = status ?? _ir0hoo7j.RoomStatus.waiting,
@@ -32,6 +39,12 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     int? id,
     required String joinCode,
     _ir0hoo7j.RoomStatus? status,
+    _in8sp60c.GameMode? gameMode,
+    int? hidingTimeMinutes,
+    DateTime? startedAt,
+    DateTime? hidingEndsAt,
+    DateTime? huntEndsAt,
+    DateTime? endedAt,
     DateTime? createdAt,
     List<_ibfaeedy.Player>? players,
   }) = _RoomImpl;
@@ -45,6 +58,26 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
           : _ir0hoo7j.RoomStatus.fromJson(
               (jsonSerialization['status'] as String),
             ),
+      gameMode: jsonSerialization['gameMode'] == null
+          ? null
+          : _in8sp60c.GameMode.fromJson(
+              (jsonSerialization['gameMode'] as String),
+            ),
+      hidingTimeMinutes: jsonSerialization['hidingTimeMinutes'] as int?,
+      startedAt: jsonSerialization['startedAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['startedAt']),
+      hidingEndsAt: jsonSerialization['hidingEndsAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['hidingEndsAt'],
+            ),
+      huntEndsAt: jsonSerialization['huntEndsAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['huntEndsAt']),
+      endedAt: jsonSerialization['endedAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['endedAt']),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -69,6 +102,24 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
   /// Current lifecycle status of the room.
   _ir0hoo7j.RoomStatus status;
 
+  /// Mode chosen when the host starts the game.
+  _in8sp60c.GameMode? gameMode;
+
+  /// The averaged hiding time in minutes.
+  int? hidingTimeMinutes;
+
+  /// When the host started the game.
+  DateTime? startedAt;
+
+  /// When the hiding phase ends.
+  DateTime? hidingEndsAt;
+
+  /// When the timed hunt ends; null for Unlimited mode.
+  DateTime? huntEndsAt;
+
+  /// When the game was marked finished.
+  DateTime? endedAt;
+
   /// Timestamp when the room was created.
   DateTime createdAt;
 
@@ -85,6 +136,12 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     int? id,
     String? joinCode,
     _ir0hoo7j.RoomStatus? status,
+    _in8sp60c.GameMode? gameMode,
+    int? hidingTimeMinutes,
+    DateTime? startedAt = const _is.$UndefinedDateTime(),
+    DateTime? hidingEndsAt = const _is.$UndefinedDateTime(),
+    DateTime? huntEndsAt = const _is.$UndefinedDateTime(),
+    DateTime? endedAt = const _is.$UndefinedDateTime(),
     DateTime? createdAt,
     List<_ibfaeedy.Player>? players =
         const _is.$UndefinedList<_ibfaeedy.Player>(),
@@ -96,6 +153,12 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       if (id != null) 'id': id,
       'joinCode': joinCode,
       'status': status.toJson(),
+      if (gameMode != null) 'gameMode': gameMode?.toJson(),
+      if (hidingTimeMinutes != null) 'hidingTimeMinutes': hidingTimeMinutes,
+      if (startedAt != null) 'startedAt': startedAt?.toJson(),
+      if (hidingEndsAt != null) 'hidingEndsAt': hidingEndsAt?.toJson(),
+      if (huntEndsAt != null) 'huntEndsAt': huntEndsAt?.toJson(),
+      if (endedAt != null) 'endedAt': endedAt?.toJson(),
       'createdAt': createdAt.toJson(),
       if (players != null)
         'players': players?.toJson(valueToJson: (v) => v.toJson()),
@@ -109,6 +172,12 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       if (id != null) 'id': id,
       'joinCode': joinCode,
       'status': status.toJson(),
+      if (gameMode != null) 'gameMode': gameMode?.toJson(),
+      if (hidingTimeMinutes != null) 'hidingTimeMinutes': hidingTimeMinutes,
+      if (startedAt != null) 'startedAt': startedAt?.toJson(),
+      if (hidingEndsAt != null) 'hidingEndsAt': hidingEndsAt?.toJson(),
+      if (huntEndsAt != null) 'huntEndsAt': huntEndsAt?.toJson(),
+      if (endedAt != null) 'endedAt': endedAt?.toJson(),
       'createdAt': createdAt.toJson(),
       if (players != null)
         'players': players?.toJson(valueToJson: (v) => v.toJsonForProtocol()),
@@ -150,12 +219,24 @@ class _RoomImpl extends Room {
     int? id,
     required String joinCode,
     _ir0hoo7j.RoomStatus? status,
+    _in8sp60c.GameMode? gameMode,
+    int? hidingTimeMinutes,
+    DateTime? startedAt,
+    DateTime? hidingEndsAt,
+    DateTime? huntEndsAt,
+    DateTime? endedAt,
     DateTime? createdAt,
     List<_ibfaeedy.Player>? players,
   }) : super._(
          id: id,
          joinCode: joinCode,
          status: status,
+         gameMode: gameMode,
+         hidingTimeMinutes: hidingTimeMinutes,
+         startedAt: startedAt,
+         hidingEndsAt: hidingEndsAt,
+         huntEndsAt: huntEndsAt,
+         endedAt: endedAt,
          createdAt: createdAt,
          players: players,
        );
@@ -168,6 +249,12 @@ class _RoomImpl extends Room {
     Object? id = _Undefined,
     String? joinCode,
     _ir0hoo7j.RoomStatus? status,
+    Object? gameMode = _Undefined,
+    Object? hidingTimeMinutes = _Undefined,
+    DateTime? startedAt = const _is.$UndefinedDateTime(),
+    DateTime? hidingEndsAt = const _is.$UndefinedDateTime(),
+    DateTime? huntEndsAt = const _is.$UndefinedDateTime(),
+    DateTime? endedAt = const _is.$UndefinedDateTime(),
     DateTime? createdAt,
     List<_ibfaeedy.Player>? players =
         const _is.$UndefinedList<_ibfaeedy.Player>(),
@@ -176,6 +263,20 @@ class _RoomImpl extends Room {
       id: id is int? ? id : this.id,
       joinCode: joinCode ?? this.joinCode,
       status: status ?? this.status,
+      gameMode: gameMode is _in8sp60c.GameMode? ? gameMode : this.gameMode,
+      hidingTimeMinutes: hidingTimeMinutes is int?
+          ? hidingTimeMinutes
+          : this.hidingTimeMinutes,
+      startedAt: startedAt is _is.UndefinedSentinel
+          ? this.startedAt
+          : startedAt,
+      hidingEndsAt: hidingEndsAt is _is.UndefinedSentinel
+          ? this.hidingEndsAt
+          : hidingEndsAt,
+      huntEndsAt: huntEndsAt is _is.UndefinedSentinel
+          ? this.huntEndsAt
+          : huntEndsAt,
+      endedAt: endedAt is _is.UndefinedSentinel ? this.endedAt : endedAt,
       createdAt: createdAt ?? this.createdAt,
       players: players is _is.UndefinedSentinel
           ? this.players?.map((e0) => e0.copyWith()).toList()
@@ -199,6 +300,42 @@ class RoomUpdateTable extends _is.UpdateTable<RoomTable> {
     value,
   );
 
+  _is.ColumnValue<_in8sp60c.GameMode, _in8sp60c.GameMode> gameMode(
+    _in8sp60c.GameMode? value,
+  ) => _is.ColumnValue(
+    table.gameMode,
+    value,
+  );
+
+  _is.ColumnValue<int, int> hidingTimeMinutes(int? value) => _is.ColumnValue(
+    table.hidingTimeMinutes,
+    value,
+  );
+
+  _is.ColumnValue<DateTime, DateTime> startedAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.startedAt,
+        value,
+      );
+
+  _is.ColumnValue<DateTime, DateTime> hidingEndsAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.hidingEndsAt,
+        value,
+      );
+
+  _is.ColumnValue<DateTime, DateTime> huntEndsAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.huntEndsAt,
+        value,
+      );
+
+  _is.ColumnValue<DateTime, DateTime> endedAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.endedAt,
+        value,
+      );
+
   _is.ColumnValue<DateTime, DateTime> createdAt(DateTime value) =>
       _is.ColumnValue(
         table.createdAt,
@@ -219,6 +356,31 @@ class RoomTable extends _is.Table<int?> {
       _is.EnumSerialization.byName,
       hasDefault: true,
     );
+    gameMode = _is.ColumnEnum(
+      'gameMode',
+      this,
+      _is.EnumSerialization.byName,
+    );
+    hidingTimeMinutes = _is.ColumnInt(
+      'hidingTimeMinutes',
+      this,
+    );
+    startedAt = _is.ColumnDateTime(
+      'startedAt',
+      this,
+    );
+    hidingEndsAt = _is.ColumnDateTime(
+      'hidingEndsAt',
+      this,
+    );
+    huntEndsAt = _is.ColumnDateTime(
+      'huntEndsAt',
+      this,
+    );
+    endedAt = _is.ColumnDateTime(
+      'endedAt',
+      this,
+    );
     createdAt = _is.ColumnDateTime(
       'createdAt',
       this,
@@ -233,6 +395,24 @@ class RoomTable extends _is.Table<int?> {
 
   /// Current lifecycle status of the room.
   late final _is.ColumnEnum<_ir0hoo7j.RoomStatus> status;
+
+  /// Mode chosen when the host starts the game.
+  late final _is.ColumnEnum<_in8sp60c.GameMode> gameMode;
+
+  /// The averaged hiding time in minutes.
+  late final _is.ColumnInt hidingTimeMinutes;
+
+  /// When the host started the game.
+  late final _is.ColumnDateTime startedAt;
+
+  /// When the hiding phase ends.
+  late final _is.ColumnDateTime hidingEndsAt;
+
+  /// When the timed hunt ends; null for Unlimited mode.
+  late final _is.ColumnDateTime huntEndsAt;
+
+  /// When the game was marked finished.
+  late final _is.ColumnDateTime endedAt;
 
   /// Timestamp when the room was created.
   late final _is.ColumnDateTime createdAt;
@@ -280,6 +460,12 @@ class RoomTable extends _is.Table<int?> {
     id,
     joinCode,
     status,
+    gameMode,
+    hidingTimeMinutes,
+    startedAt,
+    hidingEndsAt,
+    huntEndsAt,
+    endedAt,
     createdAt,
   ];
 

@@ -19,6 +19,8 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
+import 'game/game_mode.dart' as _iq93n39m;
+import 'game/game_phase.dart' as _ide2h629;
 import 'game/lobby.dart' as _i5weu4zp;
 import 'game/player.dart' as _id5q07gg;
 import 'game/player_role.dart' as _i0i5sb8w;
@@ -28,6 +30,8 @@ import 'game/room_status.dart' as _iut5ah7w;
 import 'game/user.dart' as _iq7ziw5h;
 import 'game/user_exception.dart' as _ir5lp26h;
 import 'greetings/greeting.dart' as _izw8z7ou;
+export 'game/game_mode.dart';
+export 'game/game_phase.dart';
 export 'game/lobby.dart';
 export 'game/player.dart';
 export 'game/player_role.dart';
@@ -51,6 +55,8 @@ class Protocol extends _is.DatabaseSerializationManager
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
+          _is.getType<_iq93n39m.GameMode>,
+          _is.getType<_ide2h629.GamePhase>,
           _is.getType<_i5weu4zp.Lobby>,
           _is.getType<_id5q07gg.Player>,
           _is.getType<_i0i5sb8w.PlayerRole>,
@@ -60,6 +66,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iq7ziw5h.User>,
           _is.getType<_ir5lp26h.UserException>,
           _is.getType<_izw8z7ou.Greeting>,
+          _is.getType<_iq93n39m.GameMode?>,
+          _is.getType<_ide2h629.GamePhase?>,
           _is.getType<_i5weu4zp.Lobby?>,
           _is.getType<_id5q07gg.Player?>,
           _is.getType<_i0i5sb8w.PlayerRole?>,
@@ -79,6 +87,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _isp.Protocol.new,
         ],
         classNames: const [
+          'GameMode',
+          'GamePhase',
           'Lobby',
           'Player',
           'PlayerRole',
@@ -182,6 +192,18 @@ class Protocol extends _is.DatabaseSerializationManager
           isNullable: true,
           dartType: 'protocol:PlayerRole?',
         ),
+        _isp.ColumnDefinition(
+          name: 'modeVote',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'protocol:GameMode?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'hidingTimeVote',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
       ],
       foreignKeys: [
         _isp.ForeignKeyDefinition(
@@ -253,6 +275,42 @@ class Protocol extends _is.DatabaseSerializationManager
           columnDefault: '\'waiting\'',
         ),
         _isp.ColumnDefinition(
+          name: 'gameMode',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'protocol:GameMode?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'hidingTimeMinutes',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'startedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'hidingEndsAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'huntEndsAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'endedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
           name: 'createdAt',
           columnType: _isp.ColumnType.timestampWithoutTimeZone,
           isNullable: false,
@@ -304,6 +362,12 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
+    if (t == _iq93n39m.GameMode) {
+      return _iq93n39m.GameMode.fromJson(data) as T;
+    }
+    if (t == _ide2h629.GamePhase) {
+      return _ide2h629.GamePhase.fromJson(data) as T;
+    }
     if (t == _i5weu4zp.Lobby) {
       return _i5weu4zp.Lobby.fromJson(data) as T;
     }
@@ -330,6 +394,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
+    }
+    if (t == _is.getType<_iq93n39m.GameMode?>()) {
+      return (data != null ? _iq93n39m.GameMode.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ide2h629.GamePhase?>()) {
+      return (data != null ? _ide2h629.GamePhase.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_i5weu4zp.Lobby?>()) {
       return (data != null ? _i5weu4zp.Lobby.fromJson(data) : null) as T;
@@ -395,6 +465,8 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _iq93n39m.GameMode => 'GameMode',
+      _ide2h629.GamePhase => 'GamePhase',
       _i5weu4zp.Lobby => 'Lobby',
       _id5q07gg.Player => 'Player',
       _i0i5sb8w.PlayerRole => 'PlayerRole',
@@ -421,6 +493,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
+      case _iq93n39m.GameMode():
+        return 'GameMode';
+      case _ide2h629.GamePhase():
+        return 'GamePhase';
       case _i5weu4zp.Lobby():
         return 'Lobby';
       case _id5q07gg.Player():
@@ -464,6 +540,12 @@ class Protocol extends _is.DatabaseSerializationManager
     var dataClassName = data['className'];
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
+    }
+    if (dataClassName == 'GameMode') {
+      return deserialize<_iq93n39m.GameMode>(data['data']);
+    }
+    if (dataClassName == 'GamePhase') {
+      return deserialize<_ide2h629.GamePhase>(data['data']);
     }
     if (dataClassName == 'Lobby') {
       return deserialize<_i5weu4zp.Lobby>(data['data']);
