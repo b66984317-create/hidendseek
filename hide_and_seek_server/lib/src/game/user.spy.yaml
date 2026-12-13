@@ -1,0 +1,14 @@
+### A player account identified only by a unique username.
+class: User
+table: app_user
+fields:
+  ### Unique name chosen by the player. Stored trimmed.
+  username: String
+  ### When this username was claimed.
+  createdAt: DateTime, default=now
+  ### Room memberships for this account.
+  players: List<Player>?, relation(name=user_players)
+indexes:
+  app_user_username_idx:
+    fields: username
+    unique: true

@@ -14,13 +14,15 @@ import 'package:hide_and_seek_client/src/protocol/protocol.dart' as _ixol9uz8;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import '../game/player_role.dart' as _i17f1jjo;
 import '../game/room.dart' as _idr5g09u;
+import '../game/user.dart' as _in0nbgfp;
 
 /// A player participating in a hide-and-seek room.
 abstract class Player
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   Player._({
     this.id,
-    required this.name,
+    required this.userId,
+    this.user,
     required this.roomId,
     this.room,
     bool? isHost,
@@ -29,7 +31,8 @@ abstract class Player
 
   factory Player({
     int? id,
-    required String name,
+    required int userId,
+    _in0nbgfp.User? user,
     required int roomId,
     _idr5g09u.Room? room,
     bool? isHost,
@@ -39,7 +42,12 @@ abstract class Player
   factory Player.fromJson(Map<String, dynamic> jsonSerialization) {
     return Player(
       id: jsonSerialization['id'] as int?,
-      name: jsonSerialization['name'] as String,
+      userId: jsonSerialization['userId'] as int,
+      user: jsonSerialization['user'] == null
+          ? null
+          : _ixol9uz8.Protocol().deserialize<_in0nbgfp.User>(
+              jsonSerialization['user'],
+            ),
       roomId: jsonSerialization['roomId'] as int,
       room: jsonSerialization['room'] == null
           ? null
@@ -62,8 +70,10 @@ abstract class Player
   /// the id will be null.
   int? id;
 
-  /// Display name of the player.
-  String name;
+  int userId;
+
+  /// The account playing in this room.
+  _in0nbgfp.User? user;
 
   int roomId;
 
@@ -81,7 +91,8 @@ abstract class Player
   @_isc.useResult
   Player copyWith({
     int? id,
-    String? name,
+    int? userId,
+    _in0nbgfp.User? user = const _UndefinedPlayer$user(),
     int? roomId,
     _idr5g09u.Room? room = const _UndefinedPlayer$room(),
     bool? isHost,
@@ -92,7 +103,8 @@ abstract class Player
     return {
       '__className__': 'Player',
       if (id != null) 'id': id,
-      'name': name,
+      'userId': userId,
+      if (user != null) 'user': user?.toJson(),
       'roomId': roomId,
       if (room != null) 'room': room?.toJson(),
       'isHost': isHost,
@@ -105,7 +117,8 @@ abstract class Player
     return {
       '__className__': 'Player',
       if (id != null) 'id': id,
-      'name': name,
+      'userId': userId,
+      if (user != null) 'user': user?.toJsonForProtocol(),
       'roomId': roomId,
       if (room != null) 'room': room?.toJsonForProtocol(),
       'isHost': isHost,
@@ -121,6 +134,11 @@ abstract class Player
 
 class _Undefined {}
 
+class _UndefinedPlayer$user extends _isc.UndefinedSentinel
+    implements _in0nbgfp.User {
+  const _UndefinedPlayer$user();
+}
+
 class _UndefinedPlayer$room extends _isc.UndefinedSentinel
     implements _idr5g09u.Room {
   const _UndefinedPlayer$room();
@@ -129,14 +147,16 @@ class _UndefinedPlayer$room extends _isc.UndefinedSentinel
 class _PlayerImpl extends Player {
   _PlayerImpl({
     int? id,
-    required String name,
+    required int userId,
+    _in0nbgfp.User? user,
     required int roomId,
     _idr5g09u.Room? room,
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
   }) : super._(
          id: id,
-         name: name,
+         userId: userId,
+         user: user,
          roomId: roomId,
          room: room,
          isHost: isHost,
@@ -149,7 +169,8 @@ class _PlayerImpl extends Player {
   @override
   Player copyWith({
     Object? id = _Undefined,
-    String? name,
+    int? userId,
+    _in0nbgfp.User? user = const _UndefinedPlayer$user(),
     int? roomId,
     _idr5g09u.Room? room = const _UndefinedPlayer$room(),
     bool? isHost,
@@ -157,7 +178,8 @@ class _PlayerImpl extends Player {
   }) {
     return Player(
       id: id is int? ? id : this.id,
-      name: name ?? this.name,
+      userId: userId ?? this.userId,
+      user: user is _isc.UndefinedSentinel ? this.user?.copyWith() : user,
       roomId: roomId ?? this.roomId,
       room: room is _isc.UndefinedSentinel ? this.room?.copyWith() : room,
       isHost: isHost ?? this.isHost,

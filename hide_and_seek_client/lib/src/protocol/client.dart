@@ -11,9 +11,11 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
+import 'package:hide_and_seek_client/src/protocol/game/lobby.dart' as _i5qa9rnm;
 import 'package:hide_and_seek_client/src/protocol/game/player.dart'
     as _i8rj7god;
 import 'package:hide_and_seek_client/src/protocol/game/room.dart' as _iyjyip7w;
+import 'package:hide_and_seek_client/src/protocol/game/user.dart' as _im9cwpy6;
 import 'package:hide_and_seek_client/src/protocol/greetings/greeting.dart'
     as _i1c9zd1n;
 import 'package:http/http.dart' as _i85jenna;
@@ -365,23 +367,23 @@ class EndpointRoom extends _isc.EndpointRef {
 
   /// Creates a new waiting room with a unique 6-character join code and adds
   /// the host player.
-  _ida.Future<_iyjyip7w.Room> createRoom(String hostName) =>
+  _ida.Future<_iyjyip7w.Room> createRoom(int userId) =>
       caller.callServerEndpoint<_iyjyip7w.Room>(
         'room',
         'createRoom',
-        {'hostName': hostName},
+        {'userId': userId},
       );
 
   /// Adds a player to an existing room if the room is currently waiting.
   _ida.Future<_i8rj7god.Player> joinRoom(
     String joinCode,
-    String playerName,
+    int userId,
   ) => caller.callServerEndpoint<_i8rj7god.Player>(
     'room',
     'joinRoom',
     {
       'joinCode': joinCode,
-      'playerName': playerName,
+      'userId': userId,
     },
   );
 
@@ -391,6 +393,33 @@ class EndpointRoom extends _isc.EndpointRef {
         'room',
         'listPlayers',
         {'joinCode': joinCode},
+      );
+
+  /// Streams an initial lobby snapshot and every subsequent room update.
+  _ida.Stream<_i5qa9rnm.Lobby> watchLobby(String joinCode) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_i5qa9rnm.Lobby>,
+        _i5qa9rnm.Lobby
+      >(
+        'room',
+        'watchLobby',
+        {'joinCode': joinCode},
+        {},
+      );
+}
+
+/// {@category Endpoint}
+class EndpointUser extends _isc.EndpointRef {
+  EndpointUser(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'user';
+
+  _ida.Future<_im9cwpy6.User> claimUsername(String username) =>
+      caller.callServerEndpoint<_im9cwpy6.User>(
+        'user',
+        'claimUsername',
+        {'username': username},
       );
 }
 
@@ -456,6 +485,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointRoom room = EndpointRoom(this);
 
+  late final EndpointUser user = EndpointUser(this);
+
   late final EndpointGreeting greeting = EndpointGreeting(this);
 
   late final Modules modules = Modules(this);
@@ -465,6 +496,7 @@ class Client extends _isc.ServerpodClientShared {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
     'room': room,
+    'user': user,
     'greeting': greeting,
   };
 

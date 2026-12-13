@@ -17,5 +17,8 @@ room:
   - createRoom:
   - joinRoom:
   - listPlayers:
+  - watchLobby:
+user:
+  - claimUsername:
 greeting:
   - hello:

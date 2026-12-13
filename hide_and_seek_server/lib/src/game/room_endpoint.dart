@@ -13,10 +13,12 @@ class RoomEndpoint extends Endpoint {
 
   /// Creates a new waiting room with a unique 6-character join code and adds
   /// the host player.
-  Future<Room> createRoom(Session session, String hostName) async {
-    final trimmedHostName = _requireNonEmpty(hostName, 'Host name');
-
-    return session.db.transaction((tx) async {
+  Future<Room> createRoom(Session session, int userId) async {
+    final room = await session.db.transaction((tx) async {
+      final user = await User.db.findById(session, userId, transaction: tx);
+      if (user == null) {
+        throw UserException(message: 'User was not found.');
+      }
       final joinCode = await _generateUniqueJoinCode(session, transaction: tx);
 
       final room = await Room.db.insertRow(
@@ -32,25 +34,26 @@ class RoomEndpoint extends Endpoint {
       final hostPlayer = await Player.db.insertRow(
         session,
         Player(
-          name: trimmedHostName,
+          userId: user.id!,
           roomId: room.id!,
           isHost: true,
         ),
         transaction: tx,
       );
 
-      return room.copyWith(players: [hostPlayer]);
+      return room.copyWith(players: [hostPlayer.copyWith(user: user)]);
     });
+    await _publishLobby(session, room.joinCode);
+    return room;
   }
 
   /// Adds a player to an existing room if the room is currently waiting.
-  Future<Player> joinRoom(
-    Session session,
-    String joinCode,
-    String playerName,
-  ) async {
+  Future<Player> joinRoom(Session session, String joinCode, int userId) async {
     final normalizedCode = _normalizeJoinCode(joinCode);
-    final trimmedPlayerName = _requireNonEmpty(playerName, 'Player name');
+    final user = await User.db.findById(session, userId);
+    if (user == null) {
+      throw UserException(message: 'User was not found.');
+    }
 
     final room = await _findRoomOrThrow(session, normalizedCode);
     if (room.status != RoomStatus.waiting) {
@@ -60,14 +63,16 @@ class RoomEndpoint extends Endpoint {
       );
     }
 
-    return Player.db.insertRow(
+    final player = await Player.db.insertRow(
       session,
       Player(
-        name: trimmedPlayerName,
+        userId: user.id!,
         roomId: room.id!,
         isHost: false,
       ),
     );
+    await _publishLobby(session, normalizedCode);
+    return player.copyWith(user: user);
   }
 
   /// Returns all players in the room identified by [joinCode].
@@ -77,18 +82,40 @@ class RoomEndpoint extends Endpoint {
 
     return Player.db.find(
       session,
+      include: Player.include(user: User.include()),
       where: (t) => t.roomId.equals(room.id!),
       orderBy: (t) => t.id,
     );
   }
 
-  String _requireNonEmpty(String value, String fieldLabel) {
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) {
-      throw RoomException(message: '$fieldLabel cannot be empty.');
+  /// Streams an initial lobby snapshot and every subsequent room update.
+  Stream<Lobby> watchLobby(Session session, String joinCode) async* {
+    final code = _normalizeJoinCode(joinCode);
+    await _findRoomOrThrow(session, code);
+    final updates = session.messages.createStream<Lobby>(_lobbyChannel(code));
+    yield await _loadLobby(session, code);
+    await for (final lobby in updates) {
+      yield lobby;
     }
-    return trimmed;
   }
+
+  Future<Lobby> _loadLobby(Session session, String code) async {
+    final room = await _findRoomOrThrow(session, code);
+    final players = await Player.db.find(
+      session,
+      where: (t) => t.roomId.equals(room.id!),
+      orderBy: (t) => t.id,
+      include: Player.include(user: User.include()),
+    );
+    return Lobby(joinCode: room.joinCode, players: players);
+  }
+
+  Future<void> _publishLobby(Session session, String code) async {
+    final lobby = await _loadLobby(session, code);
+    await session.messages.postMessage(_lobbyChannel(code), lobby);
+  }
+
+  String _lobbyChannel(String code) => 'lobby-${code.toUpperCase()}';
 
   String _normalizeJoinCode(String joinCode) {
     final normalized = joinCode.trim().toUpperCase();

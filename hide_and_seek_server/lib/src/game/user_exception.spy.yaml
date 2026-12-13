@@ -1,0 +1,5 @@
+### Exception thrown when a username cannot be claimed.
+exception: UserException
+fields:
+  ### Human-readable error message explaining why the username was rejected.
+  message: String

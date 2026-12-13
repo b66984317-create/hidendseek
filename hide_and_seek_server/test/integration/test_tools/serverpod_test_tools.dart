@@ -13,9 +13,12 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 import 'dart:io' as _idi;
+import 'package:hide_and_seek_server/src/generated/game/lobby.dart'
+    as _ibsdq5tx;
 import 'package:hide_and_seek_server/src/generated/game/player.dart'
     as _i2aa8aqw;
 import 'package:hide_and_seek_server/src/generated/game/room.dart' as _il52ez3l;
+import 'package:hide_and_seek_server/src/generated/game/user.dart' as _ilkm2yi7;
 import 'package:hide_and_seek_server/src/generated/greetings/greeting.dart'
     as _iangcuya;
 import 'package:serverpod/serverpod.dart' as _is;
@@ -163,6 +166,8 @@ class TestEndpoints {
 
   late final _RoomEndpoint room;
 
+  late final _UserEndpoint user;
+
   late final _GreetingEndpoint greeting;
 }
 
@@ -182,6 +187,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     room = _RoomEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    user = _UserEndpoint(
       endpoints,
       serializationManager,
     );
@@ -654,7 +663,7 @@ class _RoomEndpoint {
 
   _ida.Future<_il52ez3l.Room> createRoom(
     _ist.TestSessionBuilder sessionBuilder,
-    String hostName,
+    int userId,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -667,7 +676,7 @@ class _RoomEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'room',
           methodName: 'createRoom',
-          parameters: _ist.testObjectToJson({'hostName': hostName}),
+          parameters: _ist.testObjectToJson({'userId': userId}),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -686,7 +695,7 @@ class _RoomEndpoint {
   _ida.Future<_i2aa8aqw.Player> joinRoom(
     _ist.TestSessionBuilder sessionBuilder,
     String joinCode,
-    String playerName,
+    int userId,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -701,7 +710,7 @@ class _RoomEndpoint {
           methodName: 'joinRoom',
           parameters: _ist.testObjectToJson({
             'joinCode': joinCode,
-            'playerName': playerName,
+            'userId': userId,
           }),
           serializationManager: _serializationManager,
         );
@@ -742,6 +751,80 @@ class _RoomEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<List<_i2aa8aqw.Player>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Stream<_ibsdq5tx.Lobby> watchLobby(
+    _ist.TestSessionBuilder sessionBuilder,
+    String joinCode,
+  ) {
+    var _localTestStreamManager = _ist.TestStreamManager<_ibsdq5tx.Lobby>();
+    _ist.callStreamFunctionAndHandleExceptions(
+      () async {
+        var _localUniqueSession =
+            (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+              endpoint: 'room',
+              method: 'watchLobby',
+            );
+        var _localCallContext = await _endpointDispatch
+            .getMethodStreamCallContext(
+              createSessionCallback: (_) => _localUniqueSession,
+              endpointPath: 'room',
+              methodName: 'watchLobby',
+              arguments: {'joinCode': joinCode},
+              requestedInputStreams: [],
+              serializationManager: _serializationManager,
+            );
+        await _localTestStreamManager.callStreamMethod(
+          _localCallContext,
+          _localUniqueSession,
+          {},
+        );
+      },
+      _localTestStreamManager.outputStreamController,
+    );
+    return _localTestStreamManager.outputStreamController.stream;
+  }
+}
+
+class _UserEndpoint {
+  _UserEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_ilkm2yi7.User> claimUsername(
+    _ist.TestSessionBuilder sessionBuilder,
+    String username,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'user',
+            method: 'claimUsername',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'user',
+          methodName: 'claimUsername',
+          parameters: _ist.testObjectToJson({'username': username}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ilkm2yi7.User>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

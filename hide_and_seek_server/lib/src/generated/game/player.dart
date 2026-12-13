@@ -16,12 +16,14 @@ import 'package:hide_and_seek_server/src/generated/protocol.dart' as _ig1djfyx;
 import 'package:serverpod/serverpod.dart' as _is;
 import '../game/player_role.dart' as _i17f1jjo;
 import '../game/room.dart' as _idr5g09u;
+import '../game/user.dart' as _in0nbgfp;
 
 /// A player participating in a hide-and-seek room.
 abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
   Player._({
     this.id,
-    required this.name,
+    required this.userId,
+    this.user,
     required this.roomId,
     this.room,
     bool? isHost,
@@ -30,7 +32,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
 
   factory Player({
     int? id,
-    required String name,
+    required int userId,
+    _in0nbgfp.User? user,
     required int roomId,
     _idr5g09u.Room? room,
     bool? isHost,
@@ -40,7 +43,12 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
   factory Player.fromJson(Map<String, dynamic> jsonSerialization) {
     return Player(
       id: jsonSerialization['id'] as int?,
-      name: jsonSerialization['name'] as String,
+      userId: jsonSerialization['userId'] as int,
+      user: jsonSerialization['user'] == null
+          ? null
+          : _ig1djfyx.Protocol().deserialize<_in0nbgfp.User>(
+              jsonSerialization['user'],
+            ),
       roomId: jsonSerialization['roomId'] as int,
       room: jsonSerialization['room'] == null
           ? null
@@ -65,8 +73,10 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
   @override
   int? id;
 
-  /// Display name of the player.
-  String name;
+  int userId;
+
+  /// The account playing in this room.
+  _in0nbgfp.User? user;
 
   int roomId;
 
@@ -87,7 +97,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
   @_is.useResult
   Player copyWith({
     int? id,
-    String? name,
+    int? userId,
+    _in0nbgfp.User? user = const _UndefinedPlayer$user(),
     int? roomId,
     _idr5g09u.Room? room = const _UndefinedPlayer$room(),
     bool? isHost,
@@ -98,7 +109,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     return {
       '__className__': 'Player',
       if (id != null) 'id': id,
-      'name': name,
+      'userId': userId,
+      if (user != null) 'user': user?.toJson(),
       'roomId': roomId,
       if (room != null) 'room': room?.toJson(),
       'isHost': isHost,
@@ -111,7 +123,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     return {
       '__className__': 'Player',
       if (id != null) 'id': id,
-      'name': name,
+      'userId': userId,
+      if (user != null) 'user': user?.toJsonForProtocol(),
       'roomId': roomId,
       if (room != null) 'room': room?.toJsonForProtocol(),
       'isHost': isHost,
@@ -119,8 +132,14 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     };
   }
 
-  static PlayerInclude include({_idr5g09u.RoomInclude? room}) {
-    return PlayerInclude._(room: room);
+  static PlayerInclude include({
+    _in0nbgfp.UserInclude? user,
+    _idr5g09u.RoomInclude? room,
+  }) {
+    return PlayerInclude._(
+      user: user,
+      room: room,
+    );
   }
 
   static PlayerIncludeList includeList({
@@ -149,6 +168,11 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
 
 class _Undefined {}
 
+class _UndefinedPlayer$user extends _is.UndefinedSentinel
+    implements _in0nbgfp.User {
+  const _UndefinedPlayer$user();
+}
+
 class _UndefinedPlayer$room extends _is.UndefinedSentinel
     implements _idr5g09u.Room {
   const _UndefinedPlayer$room();
@@ -157,14 +181,16 @@ class _UndefinedPlayer$room extends _is.UndefinedSentinel
 class _PlayerImpl extends Player {
   _PlayerImpl({
     int? id,
-    required String name,
+    required int userId,
+    _in0nbgfp.User? user,
     required int roomId,
     _idr5g09u.Room? room,
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
   }) : super._(
          id: id,
-         name: name,
+         userId: userId,
+         user: user,
          roomId: roomId,
          room: room,
          isHost: isHost,
@@ -177,7 +203,8 @@ class _PlayerImpl extends Player {
   @override
   Player copyWith({
     Object? id = _Undefined,
-    String? name,
+    int? userId,
+    _in0nbgfp.User? user = const _UndefinedPlayer$user(),
     int? roomId,
     _idr5g09u.Room? room = const _UndefinedPlayer$room(),
     bool? isHost,
@@ -185,7 +212,8 @@ class _PlayerImpl extends Player {
   }) {
     return Player(
       id: id is int? ? id : this.id,
-      name: name ?? this.name,
+      userId: userId ?? this.userId,
+      user: user is _is.UndefinedSentinel ? this.user?.copyWith() : user,
       roomId: roomId ?? this.roomId,
       room: room is _is.UndefinedSentinel ? this.room?.copyWith() : room,
       isHost: isHost ?? this.isHost,
@@ -197,8 +225,8 @@ class _PlayerImpl extends Player {
 class PlayerUpdateTable extends _is.UpdateTable<PlayerTable> {
   PlayerUpdateTable(super.table);
 
-  _is.ColumnValue<String, String> name(String value) => _is.ColumnValue(
-    table.name,
+  _is.ColumnValue<int, int> userId(int value) => _is.ColumnValue(
+    table.userId,
     value,
   );
 
@@ -223,8 +251,8 @@ class PlayerUpdateTable extends _is.UpdateTable<PlayerTable> {
 class PlayerTable extends _is.Table<int?> {
   PlayerTable({super.tableRelation}) : super(tableName: 'player') {
     updateTable = PlayerUpdateTable(this);
-    name = _is.ColumnString(
-      'name',
+    userId = _is.ColumnInt(
+      'userId',
       this,
     );
     roomId = _is.ColumnInt(
@@ -245,8 +273,10 @@ class PlayerTable extends _is.Table<int?> {
 
   late final PlayerUpdateTable updateTable;
 
-  /// Display name of the player.
-  late final _is.ColumnString name;
+  late final _is.ColumnInt userId;
+
+  /// The account playing in this room.
+  _in0nbgfp.UserTable? _user;
 
   late final _is.ColumnInt roomId;
 
@@ -258,6 +288,19 @@ class PlayerTable extends _is.Table<int?> {
 
   /// Optional role assigned to the player once the game starts.
   late final _is.ColumnEnum<_i17f1jjo.PlayerRole> role;
+
+  _in0nbgfp.UserTable get user {
+    if (_user != null) return _user!;
+    _user = _is.createRelationTable(
+      relationFieldName: 'user',
+      field: Player.t.userId,
+      foreignField: _in0nbgfp.User.t.id,
+      tableRelation: tableRelation,
+      createTable: (foreignTableRelation) =>
+          _in0nbgfp.UserTable(tableRelation: foreignTableRelation),
+    );
+    return _user!;
+  }
 
   _idr5g09u.RoomTable get room {
     if (_room != null) return _room!;
@@ -275,7 +318,7 @@ class PlayerTable extends _is.Table<int?> {
   @override
   List<_is.Column> get columns => [
     id,
-    name,
+    userId,
     roomId,
     isHost,
     role,
@@ -283,6 +326,9 @@ class PlayerTable extends _is.Table<int?> {
 
   @override
   _is.Table? getRelationTable(String relationField) {
+    if (relationField == 'user') {
+      return user;
+    }
     if (relationField == 'room') {
       return room;
     }
@@ -291,14 +337,23 @@ class PlayerTable extends _is.Table<int?> {
 }
 
 class PlayerInclude extends _is.IncludeObject {
-  PlayerInclude._({_idr5g09u.RoomInclude? room}) {
+  PlayerInclude._({
+    _in0nbgfp.UserInclude? user,
+    _idr5g09u.RoomInclude? room,
+  }) {
+    _user = user;
     _room = room;
   }
+
+  _in0nbgfp.UserInclude? _user;
 
   _idr5g09u.RoomInclude? _room;
 
   @override
-  Map<String, _is.Include?> get includes => {'room': _room};
+  Map<String, _is.Include?> get includes => {
+    'user': _user,
+    'room': _room,
+  };
 
   @override
   _is.Table<int?> get table => Player.t;
@@ -793,6 +848,29 @@ class PlayerRepository {
 
 class PlayerAttachRowRepository {
   const PlayerAttachRowRepository._();
+
+  /// Creates a relation between the given [Player] and [User]
+  /// by setting the [Player]'s foreign key `userId` to refer to the [User].
+  Future<void> user(
+    _is.DatabaseSession session,
+    Player player,
+    _in0nbgfp.User user, {
+    _is.Transaction? transaction,
+  }) async {
+    if (player.id == null) {
+      throw ArgumentError.notNull('player.id');
+    }
+    if (user.id == null) {
+      throw ArgumentError.notNull('user.id');
+    }
+
+    var $player = player.copyWith(userId: user.id);
+    await session.db.updateRow<Player>(
+      $player,
+      columns: [Player.t.userId],
+      transaction: transaction,
+    );
+  }
 
   /// Creates a relation between the given [Player] and [Room]
   /// by setting the [Player]'s foreign key `roomId` to refer to the [Room].

@@ -29,6 +29,7 @@ dependencies:
   cupertino_icons: ^1.0.5
   flutter:
     sdk: flutter
+  flutter_secure_storage: ^10.0.0
   google_fonts: ^8.1.0
   hide_and_seek_client:
     path: ../hide_and_seek_client

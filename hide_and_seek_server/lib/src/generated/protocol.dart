@@ -19,17 +19,23 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
+import 'game/lobby.dart' as _i5weu4zp;
 import 'game/player.dart' as _id5q07gg;
 import 'game/player_role.dart' as _i0i5sb8w;
 import 'game/room.dart' as _i74n8aud;
 import 'game/room_exception.dart' as _iwgi23nq;
 import 'game/room_status.dart' as _iut5ah7w;
+import 'game/user.dart' as _iq7ziw5h;
+import 'game/user_exception.dart' as _ir5lp26h;
 import 'greetings/greeting.dart' as _izw8z7ou;
+export 'game/lobby.dart';
 export 'game/player.dart';
 export 'game/player_role.dart';
 export 'game/room.dart';
 export 'game/room_exception.dart';
 export 'game/room_status.dart';
+export 'game/user.dart';
+export 'game/user_exception.dart';
 export 'greetings/greeting.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
@@ -45,17 +51,23 @@ class Protocol extends _is.DatabaseSerializationManager
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
+          _is.getType<_i5weu4zp.Lobby>,
           _is.getType<_id5q07gg.Player>,
           _is.getType<_i0i5sb8w.PlayerRole>,
           _is.getType<_i74n8aud.Room>,
           _is.getType<_iwgi23nq.RoomException>,
           _is.getType<_iut5ah7w.RoomStatus>,
+          _is.getType<_iq7ziw5h.User>,
+          _is.getType<_ir5lp26h.UserException>,
           _is.getType<_izw8z7ou.Greeting>,
+          _is.getType<_i5weu4zp.Lobby?>,
           _is.getType<_id5q07gg.Player?>,
           _is.getType<_i0i5sb8w.PlayerRole?>,
           _is.getType<_i74n8aud.Room?>,
           _is.getType<_iwgi23nq.RoomException?>,
           _is.getType<_iut5ah7w.RoomStatus?>,
+          _is.getType<_iq7ziw5h.User?>,
+          _is.getType<_ir5lp26h.UserException?>,
           _is.getType<_izw8z7ou.Greeting?>,
           _is.getType<List<_id5q07gg.Player>>,
           _is.getType<List<_id5q07gg.Player>?>,
@@ -67,11 +79,14 @@ class Protocol extends _is.DatabaseSerializationManager
           _isp.Protocol.new,
         ],
         classNames: const [
+          'Lobby',
           'Player',
           'PlayerRole',
           'Room',
           'RoomException',
           'RoomStatus',
+          'User',
+          'UserException',
           'Greeting',
         ],
       );
@@ -84,6 +99,51 @@ class Protocol extends _is.DatabaseSerializationManager
   ];
 
   static List<_isp.TableDefinition> get _ownTableDefinitions => [
+    _isp.TableDefinition(
+      name: 'app_user',
+      dartName: 'User',
+      schema: 'public',
+      module: 'hide_and_seek',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'username',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'app_user_username_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'username',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
     _isp.TableDefinition(
       name: 'player',
       dartName: 'Player',
@@ -98,10 +158,10 @@ class Protocol extends _is.DatabaseSerializationManager
           columnDefault: 'serial',
         ),
         _isp.ColumnDefinition(
-          name: 'name',
-          columnType: _isp.ColumnType.text,
+          name: 'userId',
+          columnType: _isp.ColumnType.bigint,
           isNullable: false,
-          dartType: 'String',
+          dartType: 'int',
         ),
         _isp.ColumnDefinition(
           name: 'roomId',
@@ -126,6 +186,16 @@ class Protocol extends _is.DatabaseSerializationManager
       foreignKeys: [
         _isp.ForeignKeyDefinition(
           constraintName: 'player_fk_0',
+          columns: ['userId'],
+          referenceTable: 'app_user',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'player_fk_1',
           columns: ['roomId'],
           referenceTable: 'room',
           referenceTableSchema: 'public',
@@ -135,7 +205,25 @@ class Protocol extends _is.DatabaseSerializationManager
           matchType: null,
         ),
       ],
-      indexes: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'player_user_room_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'userId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'roomId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
       managed: true,
     ),
     _isp.TableDefinition(
@@ -216,6 +304,9 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
+    if (t == _i5weu4zp.Lobby) {
+      return _i5weu4zp.Lobby.fromJson(data) as T;
+    }
     if (t == _id5q07gg.Player) {
       return _id5q07gg.Player.fromJson(data) as T;
     }
@@ -231,8 +322,17 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iut5ah7w.RoomStatus) {
       return _iut5ah7w.RoomStatus.fromJson(data) as T;
     }
+    if (t == _iq7ziw5h.User) {
+      return _iq7ziw5h.User.fromJson(data) as T;
+    }
+    if (t == _ir5lp26h.UserException) {
+      return _ir5lp26h.UserException.fromJson(data) as T;
+    }
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
+    }
+    if (t == _is.getType<_i5weu4zp.Lobby?>()) {
+      return (data != null ? _i5weu4zp.Lobby.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_id5q07gg.Player?>()) {
       return (data != null ? _id5q07gg.Player.fromJson(data) : null) as T;
@@ -249,6 +349,13 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_iut5ah7w.RoomStatus?>()) {
       return (data != null ? _iut5ah7w.RoomStatus.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_iq7ziw5h.User?>()) {
+      return (data != null ? _iq7ziw5h.User.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ir5lp26h.UserException?>()) {
+      return (data != null ? _ir5lp26h.UserException.fromJson(data) : null)
+          as T;
     }
     if (t == _is.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
@@ -288,11 +395,14 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _i5weu4zp.Lobby => 'Lobby',
       _id5q07gg.Player => 'Player',
       _i0i5sb8w.PlayerRole => 'PlayerRole',
       _i74n8aud.Room => 'Room',
       _iwgi23nq.RoomException => 'RoomException',
       _iut5ah7w.RoomStatus => 'RoomStatus',
+      _iq7ziw5h.User => 'User',
+      _ir5lp26h.UserException => 'UserException',
       _izw8z7ou.Greeting => 'Greeting',
       _ => null,
     };
@@ -311,6 +421,8 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
+      case _i5weu4zp.Lobby():
+        return 'Lobby';
       case _id5q07gg.Player():
         return 'Player';
       case _i0i5sb8w.PlayerRole():
@@ -321,6 +433,10 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'RoomException';
       case _iut5ah7w.RoomStatus():
         return 'RoomStatus';
+      case _iq7ziw5h.User():
+        return 'User';
+      case _ir5lp26h.UserException():
+        return 'UserException';
       case _izw8z7ou.Greeting():
         return 'Greeting';
     }
@@ -349,6 +465,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
     }
+    if (dataClassName == 'Lobby') {
+      return deserialize<_i5weu4zp.Lobby>(data['data']);
+    }
     if (dataClassName == 'Player') {
       return deserialize<_id5q07gg.Player>(data['data']);
     }
@@ -363,6 +482,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'RoomStatus') {
       return deserialize<_iut5ah7w.RoomStatus>(data['data']);
+    }
+    if (dataClassName == 'User') {
+      return deserialize<_iq7ziw5h.User>(data['data']);
+    }
+    if (dataClassName == 'UserException') {
+      return deserialize<_ir5lp26h.UserException>(data['data']);
     }
     if (dataClassName == 'Greeting') {
       return deserialize<_izw8z7ou.Greeting>(data['data']);
@@ -418,6 +543,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _id5q07gg.Player.t;
       case _i74n8aud.Room:
         return _i74n8aud.Room.t;
+      case _iq7ziw5h.User:
+        return _iq7ziw5h.User.t;
     }
     return null;
   }

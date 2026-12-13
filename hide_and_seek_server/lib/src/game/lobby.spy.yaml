@@ -1,0 +1,7 @@
+### A live snapshot of who is currently in a room.
+class: Lobby
+fields:
+  ### Join code for the room.
+  joinCode: String
+  ### Players in the room, including the host, oldest membership first.
+  players: List<Player>

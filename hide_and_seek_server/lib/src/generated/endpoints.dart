@@ -18,6 +18,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
 import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../game/room_endpoint.dart' as _ingwv9y8;
+import '../game/user_endpoint.dart' as _igsinqa1;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
 
 class Endpoints extends _is.EndpointDispatch {
@@ -49,6 +50,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'room',
+          null,
+        ),
+      'user': _igsinqa1.UserEndpoint()
+        ..initialize(
+          server,
+          'user',
           null,
         ),
       'greeting': _il624ik7.GreetingEndpoint()
@@ -359,9 +366,9 @@ class Endpoints extends _is.EndpointDispatch {
         'createRoom': _is.MethodConnector(
           name: 'createRoom',
           params: {
-            'hostName': _is.ParameterDescription(
-              name: 'hostName',
-              type: _is.getType<String>(),
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
               nullable: false,
             ),
           },
@@ -372,7 +379,7 @@ class Endpoints extends _is.EndpointDispatch {
               ) async =>
                   (endpoints['room'] as _ingwv9y8.RoomEndpoint).createRoom(
                     session,
-                    params['hostName'],
+                    params['userId'],
                   ),
         ),
         'joinRoom': _is.MethodConnector(
@@ -383,9 +390,9 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
-            'playerName': _is.ParameterDescription(
-              name: 'playerName',
-              type: _is.getType<String>(),
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
               nullable: false,
             ),
           },
@@ -396,7 +403,7 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['room'] as _ingwv9y8.RoomEndpoint).joinRoom(
                 session,
                 params['joinCode'],
-                params['playerName'],
+                params['userId'],
               ),
         ),
         'listPlayers': _is.MethodConnector(
@@ -416,6 +423,52 @@ class Endpoints extends _is.EndpointDispatch {
                   (endpoints['room'] as _ingwv9y8.RoomEndpoint).listPlayers(
                     session,
                     params['joinCode'],
+                  ),
+        ),
+        'watchLobby': _is.MethodStreamConnector(
+          name: 'watchLobby',
+          params: {
+            'joinCode': _is.ParameterDescription(
+              name: 'joinCode',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['room'] as _ingwv9y8.RoomEndpoint).watchLobby(
+                session,
+                params['joinCode'],
+              ),
+        ),
+      },
+    );
+    connectors['user'] = _is.EndpointConnector(
+      name: 'user',
+      endpoint: endpoints['user']!,
+      methodConnectors: {
+        'claimUsername': _is.MethodConnector(
+          name: 'claimUsername',
+          params: {
+            'username': _is.ParameterDescription(
+              name: 'username',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['user'] as _igsinqa1.UserEndpoint).claimUsername(
+                    session,
+                    params['username'],
                   ),
         ),
       },

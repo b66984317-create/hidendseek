@@ -2,11 +2,15 @@
 class: Player
 table: player
 fields:
-  ### Display name of the player.
-  name: String
+  ### The account playing in this room.
+  user: User?, relation(name=user_players, onDelete=Cascade)
   ### The room this player belongs to.
   room: Room?, relation(name=room_players, onDelete=Cascade)
   ### Whether this player is the host of the room.
   isHost: bool, default=false
   ### Optional role assigned to the player once the game starts.
   role: PlayerRole?
+indexes:
+  player_user_room_idx:
+    fields: userId, roomId
+    unique: true

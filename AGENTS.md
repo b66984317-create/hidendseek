@@ -48,4 +48,6 @@ If the user asks you to test the app:
 
 The app is launched from `hide_and_seek_flutter/lib/driver.dart`, which starts the Flutter driver extension with text entry emulation turned off so the app stays usable by hand. To let the driver type, set `enableTextEntryEmulation: true` there and `hot_restart` the app.
 
-IMPORTANT: After building the first version of the app, update this AGENTS.md file with information about the app we're building. KEEP the info about the MCP server and the checklist. Remove this paragraph.
+## App
+
+Android-first multiplayer hide-and-seek app. Players claim a unique username without a password; the username and user ID are stored on device. Players can create a room or join with a code, then see the host and player list update live in the lobby. Voting and game logic are not implemented yet.
