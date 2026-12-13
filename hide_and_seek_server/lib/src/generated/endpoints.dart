@@ -426,6 +426,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<_inrwkwz0.GameMode>(),
               nullable: false,
             ),
+            'headStartSeconds': _is.ParameterDescription(
+              name: 'headStartSeconds',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
             'hidingTimeMinutes': _is.ParameterDescription(
               name: 'hidingTimeMinutes',
               type: _is.getType<int>(),
@@ -442,6 +447,7 @@ class Endpoints extends _is.EndpointDispatch {
                     params['joinCode'],
                     params['userId'],
                     params['mode'],
+                    params['headStartSeconds'],
                     params['hidingTimeMinutes'],
                   ),
         ),
@@ -465,6 +471,81 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async =>
                   (endpoints['room'] as _ingwv9y8.RoomEndpoint).startGame(
+                    session,
+                    params['joinCode'],
+                    params['userId'],
+                  ),
+        ),
+        'playAgain': _is.MethodConnector(
+          name: 'playAgain',
+          params: {
+            'joinCode': _is.ParameterDescription(
+              name: 'joinCode',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _ingwv9y8.RoomEndpoint).playAgain(
+                    session,
+                    params['joinCode'],
+                    params['userId'],
+                  ),
+        ),
+        'returnToLobby': _is.MethodConnector(
+          name: 'returnToLobby',
+          params: {
+            'joinCode': _is.ParameterDescription(
+              name: 'joinCode',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _ingwv9y8.RoomEndpoint).returnToLobby(
+                    session,
+                    params['joinCode'],
+                    params['userId'],
+                  ),
+        ),
+        'leaveRoom': _is.MethodConnector(
+          name: 'leaveRoom',
+          params: {
+            'joinCode': _is.ParameterDescription(
+              name: 'joinCode',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _ingwv9y8.RoomEndpoint).leaveRoom(
                     session,
                     params['joinCode'],
                     params['userId'],

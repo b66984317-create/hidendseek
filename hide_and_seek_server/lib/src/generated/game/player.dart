@@ -30,6 +30,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? isHost,
     this.role,
     this.modeVote,
+    this.headStartVoteSeconds,
     this.hidingTimeVote,
   }) : isHost = isHost ?? false;
 
@@ -42,6 +43,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
     _in8sp60c.GameMode? modeVote,
+    int? headStartVoteSeconds,
     int? hidingTimeVote,
   }) = _PlayerImpl;
 
@@ -73,6 +75,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
           : _in8sp60c.GameMode.fromJson(
               (jsonSerialization['modeVote'] as String),
             ),
+      headStartVoteSeconds: jsonSerialization['headStartVoteSeconds'] as int?,
       hidingTimeVote: jsonSerialization['hidingTimeVote'] as int?,
     );
   }
@@ -103,7 +106,10 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
   /// This player's latest game mode vote.
   _in8sp60c.GameMode? modeVote;
 
-  /// This player's latest hiding time vote in whole minutes.
+  /// This player's latest head start vote in seconds.
+  int? headStartVoteSeconds;
+
+  /// This player's latest hiders' time vote in whole minutes.
   int? hidingTimeVote;
 
   @override
@@ -121,6 +127,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
     _in8sp60c.GameMode? modeVote,
+    int? headStartVoteSeconds,
     int? hidingTimeVote,
   });
   @override
@@ -135,6 +142,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'isHost': isHost,
       if (role != null) 'role': role?.toJson(),
       if (modeVote != null) 'modeVote': modeVote?.toJson(),
+      if (headStartVoteSeconds != null)
+        'headStartVoteSeconds': headStartVoteSeconds,
       if (hidingTimeVote != null) 'hidingTimeVote': hidingTimeVote,
     };
   }
@@ -151,6 +160,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'isHost': isHost,
       if (role != null) 'role': role?.toJson(),
       if (modeVote != null) 'modeVote': modeVote?.toJson(),
+      if (headStartVoteSeconds != null)
+        'headStartVoteSeconds': headStartVoteSeconds,
       if (hidingTimeVote != null) 'hidingTimeVote': hidingTimeVote,
     };
   }
@@ -211,6 +222,7 @@ class _PlayerImpl extends Player {
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
     _in8sp60c.GameMode? modeVote,
+    int? headStartVoteSeconds,
     int? hidingTimeVote,
   }) : super._(
          id: id,
@@ -221,6 +233,7 @@ class _PlayerImpl extends Player {
          isHost: isHost,
          role: role,
          modeVote: modeVote,
+         headStartVoteSeconds: headStartVoteSeconds,
          hidingTimeVote: hidingTimeVote,
        );
 
@@ -237,6 +250,7 @@ class _PlayerImpl extends Player {
     bool? isHost,
     Object? role = _Undefined,
     Object? modeVote = _Undefined,
+    Object? headStartVoteSeconds = _Undefined,
     Object? hidingTimeVote = _Undefined,
   }) {
     return Player(
@@ -248,6 +262,9 @@ class _PlayerImpl extends Player {
       isHost: isHost ?? this.isHost,
       role: role is _i17f1jjo.PlayerRole? ? role : this.role,
       modeVote: modeVote is _in8sp60c.GameMode? ? modeVote : this.modeVote,
+      headStartVoteSeconds: headStartVoteSeconds is int?
+          ? headStartVoteSeconds
+          : this.headStartVoteSeconds,
       hidingTimeVote: hidingTimeVote is int?
           ? hidingTimeVote
           : this.hidingTimeVote,
@@ -287,6 +304,11 @@ class PlayerUpdateTable extends _is.UpdateTable<PlayerTable> {
     value,
   );
 
+  _is.ColumnValue<int, int> headStartVoteSeconds(int? value) => _is.ColumnValue(
+    table.headStartVoteSeconds,
+    value,
+  );
+
   _is.ColumnValue<int, int> hidingTimeVote(int? value) => _is.ColumnValue(
     table.hidingTimeVote,
     value,
@@ -319,6 +341,10 @@ class PlayerTable extends _is.Table<int?> {
       this,
       _is.EnumSerialization.byName,
     );
+    headStartVoteSeconds = _is.ColumnInt(
+      'headStartVoteSeconds',
+      this,
+    );
     hidingTimeVote = _is.ColumnInt(
       'hidingTimeVote',
       this,
@@ -346,7 +372,10 @@ class PlayerTable extends _is.Table<int?> {
   /// This player's latest game mode vote.
   late final _is.ColumnEnum<_in8sp60c.GameMode> modeVote;
 
-  /// This player's latest hiding time vote in whole minutes.
+  /// This player's latest head start vote in seconds.
+  late final _is.ColumnInt headStartVoteSeconds;
+
+  /// This player's latest hiders' time vote in whole minutes.
   late final _is.ColumnInt hidingTimeVote;
 
   _in0nbgfp.UserTable get user {
@@ -383,6 +412,7 @@ class PlayerTable extends _is.Table<int?> {
     isHost,
     role,
     modeVote,
+    headStartVoteSeconds,
     hidingTimeVote,
   ];
 

@@ -12,7 +12,9 @@ fields:
   role: PlayerRole?
   ### This player's latest game mode vote.
   modeVote: GameMode?
-  ### This player's latest hiding time vote in whole minutes.
+  ### This player's latest head start vote in seconds.
+  headStartVoteSeconds: int?
+  ### This player's latest hiders' time vote in whole minutes.
   hidingTimeVote: int?
 indexes:
   player_user_room_idx:

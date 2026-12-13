@@ -734,6 +734,7 @@ class _RoomEndpoint {
     String joinCode,
     int userId,
     _inrwkwz0.GameMode mode,
+    int headStartSeconds,
     int hidingTimeMinutes,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -751,6 +752,7 @@ class _RoomEndpoint {
             'joinCode': joinCode,
             'userId': userId,
             'mode': mode,
+            'headStartSeconds': headStartSeconds,
             'hidingTimeMinutes': hidingTimeMinutes,
           }),
           serializationManager: _serializationManager,
@@ -796,6 +798,111 @@ class _RoomEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_ibsdq5tx.Lobby>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_ibsdq5tx.Lobby> playAgain(
+    _ist.TestSessionBuilder sessionBuilder,
+    String joinCode,
+    int userId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'room',
+            method: 'playAgain',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'room',
+          methodName: 'playAgain',
+          parameters: _ist.testObjectToJson({
+            'joinCode': joinCode,
+            'userId': userId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ibsdq5tx.Lobby>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_ibsdq5tx.Lobby> returnToLobby(
+    _ist.TestSessionBuilder sessionBuilder,
+    String joinCode,
+    int userId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'room',
+            method: 'returnToLobby',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'room',
+          methodName: 'returnToLobby',
+          parameters: _ist.testObjectToJson({
+            'joinCode': joinCode,
+            'userId': userId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ibsdq5tx.Lobby>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> leaveRoom(
+    _ist.TestSessionBuilder sessionBuilder,
+    String joinCode,
+    int userId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'room',
+            method: 'leaveRoom',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'room',
+          methodName: 'leaveRoom',
+          parameters: _ist.testObjectToJson({
+            'joinCode': joinCode,
+            'userId': userId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<void>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

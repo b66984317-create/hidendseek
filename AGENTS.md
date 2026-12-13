@@ -50,4 +50,4 @@ The app is launched from `hide_and_seek_flutter/lib/driver.dart`, which starts t
 
 ## App
 
-Android-first multiplayer hide-and-seek app. Players claim a unique username without a password; the username, user ID, and active room code are stored on device. Players can create or join a room, vote for a mode and hiding time, and see live lobby votes. The host starts the game; the server chooses roles and stores phase timestamps, and devices show the server-calculated phase and countdown. Beeps, catching, invites, and background play are not implemented yet.
+Android-first multiplayer hide-and-seek app. Players claim a unique username without a password; the username, user ID, and active room code are stored on device. Players can create or join a room, submit votes for a mode, head start and hiders' time, and see live lobby votes. The host starts the game; the server chooses roles, stores phase timestamps and controls replay and lobby reset. Devices show a centered role and server-calculated circular countdown. Beeps, catching, invites, and background play are not implemented yet.

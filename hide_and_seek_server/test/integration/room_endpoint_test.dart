@@ -12,6 +12,23 @@ void main() {
     Future<User> user(String name) =>
         endpoints.user.claimUsername(sessionBuilder, name);
 
+    Future<void> castVote(
+      String code,
+      int userId, {
+      GameMode mode = GameMode.simple,
+      int headStartSeconds = 20,
+      int hidersMinutes = 10,
+    }) async {
+      await endpoints.room.submitVote(
+        sessionBuilder,
+        code,
+        userId,
+        mode,
+        headStartSeconds,
+        hidersMinutes,
+      );
+    }
+
     test('creates a room with a host user', () async {
       final alice = await user('alice');
       final room = await endpoints.room.createRoom(sessionBuilder, alice.id!);
@@ -93,6 +110,7 @@ void main() {
           room.joinCode,
           alice.id!,
           GameMode.zombie,
+          37,
           12,
         );
         expect(
@@ -100,13 +118,14 @@ void main() {
           isTrue,
         );
         expect(updates.current.players.first.modeVote, GameMode.zombie);
+        expect(updates.current.players.first.headStartVoteSeconds, 37);
         expect(updates.current.players.first.hidingTimeVote, 12);
       } finally {
         await updates.cancel();
       }
     });
 
-    test('rejects invalid times and votes from non-players', () async {
+    test('rejects invalid slider values and votes from non-players', () async {
       final alice = await user('vote-host');
       final bob = await user('vote-guest');
       final outsider = await user('vote-outsider');
@@ -120,7 +139,21 @@ void main() {
             room.joinCode,
             alice.id!,
             GameMode.simple,
+            20,
             invalidTime,
+          ),
+          throwsA(isA<RoomException>()),
+        );
+      }
+      for (final invalidHeadStart in [9, 51]) {
+        await expectLater(
+          endpoints.room.submitVote(
+            sessionBuilder,
+            room.joinCode,
+            alice.id!,
+            GameMode.simple,
+            invalidHeadStart,
+            10,
           ),
           throwsA(isA<RoomException>()),
         );
@@ -131,6 +164,7 @@ void main() {
           room.joinCode,
           outsider.id!,
           GameMode.simple,
+          20,
           10,
         ),
         throwsA(isA<RoomException>()),
@@ -142,19 +176,17 @@ void main() {
       final bob = await user('tie-guest');
       final room = await endpoints.room.createRoom(sessionBuilder, alice.id!);
       await endpoints.room.joinRoom(sessionBuilder, room.joinCode, bob.id!);
-      await endpoints.room.submitVote(
-        sessionBuilder,
+      await castVote(
         room.joinCode,
         alice.id!,
-        GameMode.simple,
-        3,
+        mode: GameMode.simple,
+        hidersMinutes: 3,
       );
-      await endpoints.room.submitVote(
-        sessionBuilder,
+      await castVote(
         room.joinCode,
         bob.id!,
-        GameMode.unlimited,
-        5,
+        mode: GameMode.unlimited,
+        hidersMinutes: 5,
       );
 
       final started = await endpoints.room.startGame(
@@ -166,24 +198,15 @@ void main() {
       expect(started.gameMode, anyOf(GameMode.simple, GameMode.unlimited));
     });
 
-    test('defaults to Simple and one minute when nobody votes', () async {
+    test('cannot start until at least one player submits a vote', () async {
       final alice = await user('no-vote-host');
       final bob = await user('no-vote-guest');
       final room = await endpoints.room.createRoom(sessionBuilder, alice.id!);
       await endpoints.room.joinRoom(sessionBuilder, room.joinCode, bob.id!);
 
-      final started = await endpoints.room.startGame(
-        sessionBuilder,
-        room.joinCode,
-        alice.id!,
-      );
-
-      expect(started.gameMode, GameMode.simple);
-      expect(started.hidingTimeMinutes, 1);
-      expect(started.phase, GamePhase.hiding);
-      expect(
-        started.players.where((p) => p.role == PlayerRole.chaser),
-        hasLength(1),
+      await expectLater(
+        endpoints.room.startGame(sessionBuilder, room.joinCode, alice.id!),
+        throwsA(isA<RoomException>()),
       );
     });
 
@@ -192,19 +215,17 @@ void main() {
       final bob = await user('unlimited-guest');
       final room = await endpoints.room.createRoom(sessionBuilder, alice.id!);
       await endpoints.room.joinRoom(sessionBuilder, room.joinCode, bob.id!);
-      await endpoints.room.submitVote(
-        sessionBuilder,
+      await castVote(
         room.joinCode,
         alice.id!,
-        GameMode.unlimited,
-        1,
+        mode: GameMode.unlimited,
+        hidersMinutes: 1,
       );
-      await endpoints.room.submitVote(
-        sessionBuilder,
+      await castVote(
         room.joinCode,
         bob.id!,
-        GameMode.unlimited,
-        1,
+        mode: GameMode.unlimited,
+        hidersMinutes: 1,
       );
       final started = await endpoints.room.startGame(
         sessionBuilder,
@@ -235,24 +256,24 @@ void main() {
       expect(hunting.secondsRemaining, isNull);
     });
 
-    test('averages hiding votes and rounds half up', () async {
+    test('averages head start and hiders time and rounds half up', () async {
       final alice = await user('average-host');
       final bob = await user('average-guest');
       final room = await endpoints.room.createRoom(sessionBuilder, alice.id!);
       await endpoints.room.joinRoom(sessionBuilder, room.joinCode, bob.id!);
-      await endpoints.room.submitVote(
-        sessionBuilder,
+      await castVote(
         room.joinCode,
         alice.id!,
-        GameMode.simple,
-        3,
+        mode: GameMode.simple,
+        headStartSeconds: 10,
+        hidersMinutes: 3,
       );
-      await endpoints.room.submitVote(
-        sessionBuilder,
+      await castVote(
         room.joinCode,
         bob.id!,
-        GameMode.simple,
-        4,
+        mode: GameMode.simple,
+        headStartSeconds: 11,
+        hidersMinutes: 4,
       );
 
       final started = await endpoints.room.startGame(
@@ -261,6 +282,7 @@ void main() {
         alice.id!,
       );
       expect(started.hidingTimeMinutes, 4);
+      expect(started.headStartSeconds, 11);
     });
 
     test(
@@ -276,33 +298,29 @@ void main() {
           room.joinCode,
           charlie.id!,
         );
-        await endpoints.room.submitVote(
-          sessionBuilder,
+        await castVote(
           room.joinCode,
           alice.id!,
-          GameMode.simple,
-          4,
+          mode: GameMode.simple,
+          hidersMinutes: 4,
         );
-        await endpoints.room.submitVote(
-          sessionBuilder,
+        await castVote(
           room.joinCode,
           alice.id!,
-          GameMode.zombie,
-          4,
+          mode: GameMode.zombie,
+          hidersMinutes: 4,
         );
-        await endpoints.room.submitVote(
-          sessionBuilder,
+        await castVote(
           room.joinCode,
           bob.id!,
-          GameMode.unlimited,
-          4,
+          mode: GameMode.unlimited,
+          hidersMinutes: 4,
         );
-        await endpoints.room.submitVote(
-          sessionBuilder,
+        await castVote(
           room.joinCode,
           charlie.id!,
-          GameMode.unlimited,
-          4,
+          mode: GameMode.unlimited,
+          hidersMinutes: 4,
         );
 
         final started = await endpoints.room.startGame(
@@ -341,6 +359,7 @@ void main() {
       final bob = await user('double-guest');
       final room = await endpoints.room.createRoom(sessionBuilder, alice.id!);
       await endpoints.room.joinRoom(sessionBuilder, room.joinCode, bob.id!);
+      await castVote(room.joinCode, alice.id!, mode: GameMode.simple);
       await endpoints.room.startGame(sessionBuilder, room.joinCode, alice.id!);
 
       await expectLater(
@@ -355,6 +374,7 @@ void main() {
       final lateUser = await user('closed-late');
       final room = await endpoints.room.createRoom(sessionBuilder, alice.id!);
       await endpoints.room.joinRoom(sessionBuilder, room.joinCode, bob.id!);
+      await castVote(room.joinCode, alice.id!);
       await endpoints.room.startGame(sessionBuilder, room.joinCode, alice.id!);
 
       await expectLater(
@@ -367,6 +387,7 @@ void main() {
           room.joinCode,
           alice.id!,
           GameMode.zombie,
+          20,
           2,
         ),
         throwsA(isA<RoomException>()),
@@ -380,11 +401,20 @@ void main() {
         final bob = await user('phase-guest');
         final room = await endpoints.room.createRoom(sessionBuilder, alice.id!);
         await endpoints.room.joinRoom(sessionBuilder, room.joinCode, bob.id!);
+        await castVote(room.joinCode, alice.id!);
         await endpoints.room.startGame(
           sessionBuilder,
           room.joinCode,
           alice.id!,
         );
+
+        final headStart = await endpoints.room.getGameState(
+          sessionBuilder,
+          room.joinCode,
+          alice.id!,
+        );
+        expect(headStart.phase, GamePhase.hiding);
+        expect(headStart.secondsRemaining, lessThanOrEqualTo(20));
 
         final now = DateTime.now().toUtc();
         var storedRoom = (await Room.db.findFirstRow(
@@ -431,6 +461,108 @@ void main() {
         endpoints.room.createRoom(sessionBuilder, 999999),
         throwsA(isA<UserException>()),
       );
+    });
+
+    test(
+      'host can replay with the same settings and a new timed round',
+      () async {
+        final alice = await user('replay-host');
+        final bob = await user('replay-guest');
+        final room = await endpoints.room.createRoom(sessionBuilder, alice.id!);
+        await endpoints.room.joinRoom(sessionBuilder, room.joinCode, bob.id!);
+        await castVote(
+          room.joinCode,
+          alice.id!,
+          mode: GameMode.zombie,
+          headStartSeconds: 30,
+          hidersMinutes: 15,
+        );
+        final firstRound = await endpoints.room.startGame(
+          sessionBuilder,
+          room.joinCode,
+          alice.id!,
+        );
+        final firstStartedAt = (await Room.db.findById(
+          session,
+          room.id!,
+        ))!.startedAt!;
+        await Room.db.updateRow(
+          session,
+          (await Room.db.findById(session, room.id!))!.copyWith(
+            status: RoomStatus.finished,
+            endedAt: DateTime.now().toUtc(),
+          ),
+        );
+
+        await expectLater(
+          endpoints.room.playAgain(sessionBuilder, room.joinCode, bob.id!),
+          throwsA(isA<RoomException>()),
+        );
+        final replay = await endpoints.room.playAgain(
+          sessionBuilder,
+          room.joinCode,
+          alice.id!,
+        );
+        final replayRoom = (await Room.db.findById(session, room.id!))!;
+        expect(replay.status, RoomStatus.playing);
+        expect(replay.phase, GamePhase.hiding);
+        expect(replay.gameMode, firstRound.gameMode);
+        expect(replay.headStartSeconds, 30);
+        expect(replay.hidingTimeMinutes, 15);
+        expect(replayRoom.startedAt!.isAfter(firstStartedAt), isTrue);
+        expect(replayRoom.endedAt, isNull);
+        expect(
+          replay.players.where((p) => p.role == PlayerRole.chaser),
+          hasLength(1),
+        );
+        expect(replay.players, hasLength(2));
+      },
+    );
+
+    test('host return resets the room and clears votes for everyone', () async {
+      final alice = await user('reset-host');
+      final bob = await user('reset-guest');
+      final room = await endpoints.room.createRoom(sessionBuilder, alice.id!);
+      await endpoints.room.joinRoom(sessionBuilder, room.joinCode, bob.id!);
+      await castVote(room.joinCode, alice.id!, headStartSeconds: 25);
+      await castVote(room.joinCode, bob.id!, headStartSeconds: 35);
+      await endpoints.room.startGame(sessionBuilder, room.joinCode, alice.id!);
+      final playingRoom = (await Room.db.findById(session, room.id!))!;
+      await Room.db.updateRow(
+        session,
+        playingRoom.copyWith(
+          status: RoomStatus.finished,
+          endedAt: DateTime.now().toUtc(),
+        ),
+      );
+
+      final waitingGuest = await endpoints.room.returnToLobby(
+        sessionBuilder,
+        room.joinCode,
+        bob.id!,
+      );
+      expect(waitingGuest.status, RoomStatus.finished);
+      final lobby = await endpoints.room.returnToLobby(
+        sessionBuilder,
+        room.joinCode,
+        alice.id!,
+      );
+      final resetRoom = (await Room.db.findById(session, room.id!))!;
+      expect(lobby.status, RoomStatus.waiting);
+      expect(lobby.players, hasLength(2));
+      expect(resetRoom.gameMode, isNull);
+      expect(resetRoom.headStartSeconds, isNull);
+      expect(resetRoom.hidingTimeMinutes, isNull);
+      expect(resetRoom.startedAt, isNull);
+      expect(resetRoom.hidingEndsAt, isNull);
+      expect(resetRoom.huntEndsAt, isNull);
+      expect(resetRoom.endedAt, isNull);
+      for (final player in lobby.players) {
+        expect(player.role, isNull);
+        expect(player.modeVote, isNull);
+        expect(player.headStartVoteSeconds, isNull);
+        expect(player.hidingTimeVote, isNull);
+      }
     });
 
     test('rejects empty join codes and unknown rooms', () async {

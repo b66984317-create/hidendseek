@@ -102,14 +102,34 @@ class RoomEndpoint extends Endpoint {
     return player.copyWith(user: user);
   }
 
-  /// Saves both of the player's latest votes while the room is in the lobby.
+  /// Saves all three of the player's latest votes while the room is in the lobby.
   Future<Lobby> submitVote(
     Session session,
     String joinCode,
     int userId,
     GameMode mode,
+    int headStartSeconds,
+    int hidingTimeMinutes,
+  ) => _submitVote(
+    session,
+    joinCode,
+    userId,
+    mode,
+    headStartSeconds,
+    hidingTimeMinutes,
+  );
+
+  Future<Lobby> _submitVote(
+    Session session,
+    String joinCode,
+    int userId,
+    GameMode mode,
+    int headStartSeconds,
     int hidingTimeMinutes,
   ) async {
+    if (headStartSeconds < 10 || headStartSeconds > 50) {
+      throw RoomException(message: 'Head start must be from 10 to 50 seconds.');
+    }
     if (hidingTimeMinutes < 1 || hidingTimeMinutes > 60) {
       throw RoomException(message: 'Hiding time must be from 1 to 60 minutes.');
     }
@@ -141,7 +161,11 @@ class RoomEndpoint extends Endpoint {
       }
       await Player.db.updateRow(
         session,
-        player.copyWith(modeVote: mode, hidingTimeVote: hidingTimeMinutes),
+        player.copyWith(
+          modeVote: mode,
+          headStartVoteSeconds: headStartSeconds,
+          hidingTimeVote: hidingTimeMinutes,
+        ),
         transaction: tx,
       );
     });
@@ -189,19 +213,31 @@ class RoomEndpoint extends Endpoint {
         throw RoomException(message: 'At least 2 players are required.');
       }
 
-      final mode = _chooseMode(players);
-      final timeVotes = players
+      final voters = players.where(_hasVote).toList();
+      if (voters.isEmpty) {
+        throw RoomException(message: 'Vote before starting.');
+      }
+
+      final mode = _chooseMode(voters);
+      final timeVotes = voters
           .map((player) => player.hidingTimeVote)
           .whereType<int>()
           .toList();
       final hidingMinutes = timeVotes.isEmpty
           ? 1
           : (timeVotes.reduce((a, b) => a + b) / timeVotes.length).round();
+      final headStartVotes = voters
+          .map((player) => player.headStartVoteSeconds)
+          .whereType<int>()
+          .toList();
+      final headStartSeconds =
+          (headStartVotes.reduce((a, b) => a + b) / headStartVotes.length)
+              .round();
       final now = DateTime.now().toUtc();
-      final hidingEndsAt = now.add(Duration(minutes: hidingMinutes));
+      final hidingEndsAt = now.add(Duration(seconds: headStartSeconds));
       final huntEndsAt = mode == GameMode.unlimited
           ? null
-          : hidingEndsAt.add(const Duration(minutes: 10));
+          : hidingEndsAt.add(Duration(minutes: hidingMinutes));
       final chaserIndex = _random.nextInt(players.length);
 
       await Room.db.updateRow(
@@ -209,6 +245,7 @@ class RoomEndpoint extends Endpoint {
         room.copyWith(
           status: RoomStatus.playing,
           gameMode: mode,
+          headStartSeconds: headStartSeconds,
           hidingTimeMinutes: hidingMinutes,
           startedAt: now,
           hidingEndsAt: hidingEndsAt,
@@ -230,6 +267,159 @@ class RoomEndpoint extends Endpoint {
     final lobby = await _loadLobby(session, code);
     await session.messages.postMessage(_lobbyChannel(code), lobby);
     return lobby;
+  }
+
+  /// Starts another round with the same room settings and a new random chaser.
+  Future<Lobby> playAgain(Session session, String joinCode, int userId) async {
+    final code = _normalizeJoinCode(joinCode);
+    await session.db.transaction((tx) async {
+      final found = await _findRoomOrThrow(session, code, transaction: tx);
+      await Room.db.lockRows(
+        session,
+        where: (t) => t.id.equals(found.id!),
+        lockMode: LockMode.forUpdate,
+        transaction: tx,
+      );
+      final room = await Room.db.findById(
+        session,
+        found.id!,
+        transaction: tx,
+      );
+      if (room == null || room.status != RoomStatus.finished) {
+        throw RoomException(message: 'Only a finished game can be replayed.');
+      }
+      final players = await Player.db.find(
+        session,
+        where: (t) => t.roomId.equals(room.id!),
+        orderBy: (t) => t.id,
+        transaction: tx,
+      );
+      final caller = players.where((player) => player.userId == userId);
+      if (caller.isEmpty || !caller.first.isHost) {
+        throw RoomException(message: 'Only the host can play again.');
+      }
+      final mode = room.gameMode;
+      final headStartSeconds = room.headStartSeconds;
+      final hidersMinutes = room.hidingTimeMinutes;
+      if (players.length < 2 ||
+          mode == null ||
+          headStartSeconds == null ||
+          hidersMinutes == null) {
+        throw RoomException(message: 'This game cannot be restarted.');
+      }
+      final now = DateTime.now().toUtc();
+      final headStartEndsAt = now.add(Duration(seconds: headStartSeconds));
+      await Room.db.updateRow(
+        session,
+        room.copyWith(
+          status: RoomStatus.playing,
+          startedAt: now,
+          hidingEndsAt: headStartEndsAt,
+          huntEndsAt: mode == GameMode.unlimited
+              ? null
+              : headStartEndsAt.add(Duration(minutes: hidersMinutes)),
+          endedAt: null,
+        ),
+        transaction: tx,
+      );
+      final chaserIndex = _random.nextInt(players.length);
+      for (var i = 0; i < players.length; i++) {
+        await Player.db.updateRow(
+          session,
+          players[i].copyWith(
+            role: i == chaserIndex ? PlayerRole.chaser : PlayerRole.hider,
+          ),
+          transaction: tx,
+        );
+      }
+    });
+    final lobby = await _loadLobby(session, code);
+    await session.messages.postMessage(_lobbyChannel(code), lobby);
+    return lobby;
+  }
+
+  /// Lets a player return to the lobby; only the host resets it for everyone.
+  Future<Lobby> returnToLobby(
+    Session session,
+    String joinCode,
+    int userId,
+  ) async {
+    final code = _normalizeJoinCode(joinCode);
+    final found = await _findRoomOrThrow(session, code);
+    var reset = false;
+    await session.db.transaction((tx) async {
+      await Room.db.lockRows(
+        session,
+        where: (t) => t.id.equals(found.id!),
+        lockMode: LockMode.forUpdate,
+        transaction: tx,
+      );
+      final room = await Room.db.findById(
+        session,
+        found.id!,
+        transaction: tx,
+      );
+      final players = await Player.db.find(
+        session,
+        where: (t) => t.roomId.equals(found.id!),
+        transaction: tx,
+      );
+      final player = players.where((value) => value.userId == userId);
+      if (player.isEmpty) {
+        throw RoomException(message: 'Only room players can return.');
+      }
+      if (room?.status == RoomStatus.waiting) return;
+      if (room?.status != RoomStatus.finished) {
+        throw RoomException(message: 'The game has not finished yet.');
+      }
+      if (player.first.isHost) {
+        await Room.db.updateRow(
+          session,
+          room!.copyWith(
+            status: RoomStatus.waiting,
+            gameMode: null,
+            headStartSeconds: null,
+            hidingTimeMinutes: null,
+            startedAt: null,
+            hidingEndsAt: null,
+            huntEndsAt: null,
+            endedAt: null,
+          ),
+          transaction: tx,
+        );
+        for (final value in players) {
+          await Player.db.updateRow(
+            session,
+            value.copyWith(
+              role: null,
+              modeVote: null,
+              headStartVoteSeconds: null,
+              hidingTimeVote: null,
+            ),
+            transaction: tx,
+          );
+        }
+        reset = true;
+      }
+    });
+    final lobby = await _loadLobby(session, code);
+    if (reset) await session.messages.postMessage(_lobbyChannel(code), lobby);
+    return lobby;
+  }
+
+  /// Removes a member from the room and publishes the updated player list.
+  Future<void> leaveRoom(Session session, String joinCode, int userId) async {
+    final code = _normalizeJoinCode(joinCode);
+    final room = await _findRoomOrThrow(session, code);
+    final player = await Player.db.findFirstRow(
+      session,
+      where: (t) => t.roomId.equals(room.id!) & t.userId.equals(userId),
+    );
+    if (player == null) {
+      throw RoomException(message: 'Only room players can leave.');
+    }
+    await Player.db.deleteRow(session, player);
+    await _publishLobby(session, code);
   }
 
   /// Returns the server-calculated phase and remaining time for a room member.
@@ -328,6 +518,7 @@ class RoomEndpoint extends Endpoint {
       phase: phase,
       gameMode: room.gameMode,
       hidingTimeMinutes: room.hidingTimeMinutes,
+      headStartSeconds: room.headStartSeconds,
       secondsRemaining: secondsRemaining,
       serverTime: now,
       players: players,
@@ -348,6 +539,11 @@ class RoomEndpoint extends Endpoint {
         .toList();
     return tied[_random.nextInt(tied.length)];
   }
+
+  bool _hasVote(Player player) =>
+      player.modeVote != null &&
+      player.headStartVoteSeconds != null &&
+      player.hidingTimeVote != null;
 
   GamePhase _phaseFor(Room room, DateTime now) {
     if (room.status == RoomStatus.finished) return GamePhase.finished;

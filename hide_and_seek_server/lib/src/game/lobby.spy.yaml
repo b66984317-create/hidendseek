@@ -9,8 +9,10 @@ fields:
   phase: GamePhase
   ### Chosen game mode after the host starts.
   gameMode: GameMode?
-  ### Chosen hiding time in minutes.
+  ### Chosen hiders' time in minutes.
   hidingTimeMinutes: int?
+  ### Chosen head start in seconds.
+  headStartSeconds: int?
   ### Seconds remaining in the active timed phase.
   secondsRemaining: int?
   ### Current server time used for the snapshot.

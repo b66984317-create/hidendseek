@@ -18,6 +18,9 @@ room:
   - joinRoom:
   - submitVote:
   - startGame:
+  - playAgain:
+  - returnToLobby:
+  - leaveRoom:
   - getGameState:
   - listPlayers:
   - watchLobby:

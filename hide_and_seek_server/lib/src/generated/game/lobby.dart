@@ -26,6 +26,7 @@ abstract class Lobby
     required this.phase,
     this.gameMode,
     this.hidingTimeMinutes,
+    this.headStartSeconds,
     this.secondsRemaining,
     required this.serverTime,
     required this.players,
@@ -37,6 +38,7 @@ abstract class Lobby
     required _if0vmkzi.GamePhase phase,
     _in8sp60c.GameMode? gameMode,
     int? hidingTimeMinutes,
+    int? headStartSeconds,
     int? secondsRemaining,
     required DateTime serverTime,
     required List<_ibfaeedy.Player> players,
@@ -57,6 +59,7 @@ abstract class Lobby
               (jsonSerialization['gameMode'] as String),
             ),
       hidingTimeMinutes: jsonSerialization['hidingTimeMinutes'] as int?,
+      headStartSeconds: jsonSerialization['headStartSeconds'] as int?,
       secondsRemaining: jsonSerialization['secondsRemaining'] as int?,
       serverTime: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['serverTime'],
@@ -79,8 +82,11 @@ abstract class Lobby
   /// Chosen game mode after the host starts.
   _in8sp60c.GameMode? gameMode;
 
-  /// Chosen hiding time in minutes.
+  /// Chosen hiders' time in minutes.
   int? hidingTimeMinutes;
+
+  /// Chosen head start in seconds.
+  int? headStartSeconds;
 
   /// Seconds remaining in the active timed phase.
   int? secondsRemaining;
@@ -100,6 +106,7 @@ abstract class Lobby
     _if0vmkzi.GamePhase? phase,
     _in8sp60c.GameMode? gameMode,
     int? hidingTimeMinutes,
+    int? headStartSeconds,
     int? secondsRemaining,
     DateTime? serverTime,
     List<_ibfaeedy.Player>? players,
@@ -113,6 +120,7 @@ abstract class Lobby
       'phase': phase.toJson(),
       if (gameMode != null) 'gameMode': gameMode?.toJson(),
       if (hidingTimeMinutes != null) 'hidingTimeMinutes': hidingTimeMinutes,
+      if (headStartSeconds != null) 'headStartSeconds': headStartSeconds,
       if (secondsRemaining != null) 'secondsRemaining': secondsRemaining,
       'serverTime': serverTime.toJson(),
       'players': players.toJson(valueToJson: (v) => v.toJson()),
@@ -128,6 +136,7 @@ abstract class Lobby
       'phase': phase.toJson(),
       if (gameMode != null) 'gameMode': gameMode?.toJson(),
       if (hidingTimeMinutes != null) 'hidingTimeMinutes': hidingTimeMinutes,
+      if (headStartSeconds != null) 'headStartSeconds': headStartSeconds,
       if (secondsRemaining != null) 'secondsRemaining': secondsRemaining,
       'serverTime': serverTime.toJson(),
       'players': players.toJson(valueToJson: (v) => v.toJsonForProtocol()),
@@ -149,6 +158,7 @@ class _LobbyImpl extends Lobby {
     required _if0vmkzi.GamePhase phase,
     _in8sp60c.GameMode? gameMode,
     int? hidingTimeMinutes,
+    int? headStartSeconds,
     int? secondsRemaining,
     required DateTime serverTime,
     required List<_ibfaeedy.Player> players,
@@ -158,6 +168,7 @@ class _LobbyImpl extends Lobby {
          phase: phase,
          gameMode: gameMode,
          hidingTimeMinutes: hidingTimeMinutes,
+         headStartSeconds: headStartSeconds,
          secondsRemaining: secondsRemaining,
          serverTime: serverTime,
          players: players,
@@ -173,6 +184,7 @@ class _LobbyImpl extends Lobby {
     _if0vmkzi.GamePhase? phase,
     Object? gameMode = _Undefined,
     Object? hidingTimeMinutes = _Undefined,
+    Object? headStartSeconds = _Undefined,
     Object? secondsRemaining = _Undefined,
     DateTime? serverTime,
     List<_ibfaeedy.Player>? players,
@@ -185,6 +197,9 @@ class _LobbyImpl extends Lobby {
       hidingTimeMinutes: hidingTimeMinutes is int?
           ? hidingTimeMinutes
           : this.hidingTimeMinutes,
+      headStartSeconds: headStartSeconds is int?
+          ? headStartSeconds
+          : this.headStartSeconds,
       secondsRemaining: secondsRemaining is int?
           ? secondsRemaining
           : this.secondsRemaining,

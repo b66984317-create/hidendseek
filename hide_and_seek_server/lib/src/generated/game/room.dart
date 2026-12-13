@@ -25,6 +25,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required this.joinCode,
     _ir0hoo7j.RoomStatus? status,
     this.gameMode,
+    this.headStartSeconds,
     this.hidingTimeMinutes,
     this.startedAt,
     this.hidingEndsAt,
@@ -40,6 +41,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required String joinCode,
     _ir0hoo7j.RoomStatus? status,
     _in8sp60c.GameMode? gameMode,
+    int? headStartSeconds,
     int? hidingTimeMinutes,
     DateTime? startedAt,
     DateTime? hidingEndsAt,
@@ -63,6 +65,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
           : _in8sp60c.GameMode.fromJson(
               (jsonSerialization['gameMode'] as String),
             ),
+      headStartSeconds: jsonSerialization['headStartSeconds'] as int?,
       hidingTimeMinutes: jsonSerialization['hidingTimeMinutes'] as int?,
       startedAt: jsonSerialization['startedAt'] == null
           ? null
@@ -105,7 +108,10 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
   /// Mode chosen when the host starts the game.
   _in8sp60c.GameMode? gameMode;
 
-  /// The averaged hiding time in minutes.
+  /// The averaged duration of the hiders' head start, in seconds.
+  int? headStartSeconds;
+
+  /// The averaged duration of the hunt, in minutes.
   int? hidingTimeMinutes;
 
   /// When the host started the game.
@@ -137,6 +143,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
     String? joinCode,
     _ir0hoo7j.RoomStatus? status,
     _in8sp60c.GameMode? gameMode,
+    int? headStartSeconds,
     int? hidingTimeMinutes,
     DateTime? startedAt = const _is.$UndefinedDateTime(),
     DateTime? hidingEndsAt = const _is.$UndefinedDateTime(),
@@ -154,6 +161,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'joinCode': joinCode,
       'status': status.toJson(),
       if (gameMode != null) 'gameMode': gameMode?.toJson(),
+      if (headStartSeconds != null) 'headStartSeconds': headStartSeconds,
       if (hidingTimeMinutes != null) 'hidingTimeMinutes': hidingTimeMinutes,
       if (startedAt != null) 'startedAt': startedAt?.toJson(),
       if (hidingEndsAt != null) 'hidingEndsAt': hidingEndsAt?.toJson(),
@@ -173,6 +181,7 @@ abstract class Room implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'joinCode': joinCode,
       'status': status.toJson(),
       if (gameMode != null) 'gameMode': gameMode?.toJson(),
+      if (headStartSeconds != null) 'headStartSeconds': headStartSeconds,
       if (hidingTimeMinutes != null) 'hidingTimeMinutes': hidingTimeMinutes,
       if (startedAt != null) 'startedAt': startedAt?.toJson(),
       if (hidingEndsAt != null) 'hidingEndsAt': hidingEndsAt?.toJson(),
@@ -220,6 +229,7 @@ class _RoomImpl extends Room {
     required String joinCode,
     _ir0hoo7j.RoomStatus? status,
     _in8sp60c.GameMode? gameMode,
+    int? headStartSeconds,
     int? hidingTimeMinutes,
     DateTime? startedAt,
     DateTime? hidingEndsAt,
@@ -232,6 +242,7 @@ class _RoomImpl extends Room {
          joinCode: joinCode,
          status: status,
          gameMode: gameMode,
+         headStartSeconds: headStartSeconds,
          hidingTimeMinutes: hidingTimeMinutes,
          startedAt: startedAt,
          hidingEndsAt: hidingEndsAt,
@@ -250,6 +261,7 @@ class _RoomImpl extends Room {
     String? joinCode,
     _ir0hoo7j.RoomStatus? status,
     Object? gameMode = _Undefined,
+    Object? headStartSeconds = _Undefined,
     Object? hidingTimeMinutes = _Undefined,
     DateTime? startedAt = const _is.$UndefinedDateTime(),
     DateTime? hidingEndsAt = const _is.$UndefinedDateTime(),
@@ -264,6 +276,9 @@ class _RoomImpl extends Room {
       joinCode: joinCode ?? this.joinCode,
       status: status ?? this.status,
       gameMode: gameMode is _in8sp60c.GameMode? ? gameMode : this.gameMode,
+      headStartSeconds: headStartSeconds is int?
+          ? headStartSeconds
+          : this.headStartSeconds,
       hidingTimeMinutes: hidingTimeMinutes is int?
           ? hidingTimeMinutes
           : this.hidingTimeMinutes,
@@ -304,6 +319,11 @@ class RoomUpdateTable extends _is.UpdateTable<RoomTable> {
     _in8sp60c.GameMode? value,
   ) => _is.ColumnValue(
     table.gameMode,
+    value,
+  );
+
+  _is.ColumnValue<int, int> headStartSeconds(int? value) => _is.ColumnValue(
+    table.headStartSeconds,
     value,
   );
 
@@ -361,6 +381,10 @@ class RoomTable extends _is.Table<int?> {
       this,
       _is.EnumSerialization.byName,
     );
+    headStartSeconds = _is.ColumnInt(
+      'headStartSeconds',
+      this,
+    );
     hidingTimeMinutes = _is.ColumnInt(
       'hidingTimeMinutes',
       this,
@@ -399,7 +423,10 @@ class RoomTable extends _is.Table<int?> {
   /// Mode chosen when the host starts the game.
   late final _is.ColumnEnum<_in8sp60c.GameMode> gameMode;
 
-  /// The averaged hiding time in minutes.
+  /// The averaged duration of the hiders' head start, in seconds.
+  late final _is.ColumnInt headStartSeconds;
+
+  /// The averaged duration of the hunt, in minutes.
   late final _is.ColumnInt hidingTimeMinutes;
 
   /// When the host started the game.
@@ -461,6 +488,7 @@ class RoomTable extends _is.Table<int?> {
     joinCode,
     status,
     gameMode,
+    headStartSeconds,
     hidingTimeMinutes,
     startedAt,
     hidingEndsAt,

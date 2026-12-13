@@ -199,6 +199,12 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'protocol:GameMode?',
         ),
         _isp.ColumnDefinition(
+          name: 'headStartVoteSeconds',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
           name: 'hidingTimeVote',
           columnType: _isp.ColumnType.bigint,
           isNullable: true,
@@ -279,6 +285,12 @@ class Protocol extends _is.DatabaseSerializationManager
           columnType: _isp.ColumnType.text,
           isNullable: true,
           dartType: 'protocol:GameMode?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'headStartSeconds',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
         ),
         _isp.ColumnDefinition(
           name: 'hidingTimeMinutes',

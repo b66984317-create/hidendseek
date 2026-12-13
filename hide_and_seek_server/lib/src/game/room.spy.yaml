@@ -8,7 +8,9 @@ fields:
   status: RoomStatus, default=waiting
   ### Mode chosen when the host starts the game.
   gameMode: GameMode?
-  ### The averaged hiding time in minutes.
+  ### The averaged duration of the hiders' head start, in seconds.
+  headStartSeconds: int?
+  ### The averaged duration of the hunt, in minutes.
   hidingTimeMinutes: int?
   ### When the host started the game.
   startedAt: DateTime?

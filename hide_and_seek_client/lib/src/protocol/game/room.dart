@@ -24,6 +24,7 @@ abstract class Room
     required this.joinCode,
     _ir0hoo7j.RoomStatus? status,
     this.gameMode,
+    this.headStartSeconds,
     this.hidingTimeMinutes,
     this.startedAt,
     this.hidingEndsAt,
@@ -39,6 +40,7 @@ abstract class Room
     required String joinCode,
     _ir0hoo7j.RoomStatus? status,
     _in8sp60c.GameMode? gameMode,
+    int? headStartSeconds,
     int? hidingTimeMinutes,
     DateTime? startedAt,
     DateTime? hidingEndsAt,
@@ -62,6 +64,7 @@ abstract class Room
           : _in8sp60c.GameMode.fromJson(
               (jsonSerialization['gameMode'] as String),
             ),
+      headStartSeconds: jsonSerialization['headStartSeconds'] as int?,
       hidingTimeMinutes: jsonSerialization['hidingTimeMinutes'] as int?,
       startedAt: jsonSerialization['startedAt'] == null
           ? null
@@ -104,7 +107,10 @@ abstract class Room
   /// Mode chosen when the host starts the game.
   _in8sp60c.GameMode? gameMode;
 
-  /// The averaged hiding time in minutes.
+  /// The averaged duration of the hiders' head start, in seconds.
+  int? headStartSeconds;
+
+  /// The averaged duration of the hunt, in minutes.
   int? hidingTimeMinutes;
 
   /// When the host started the game.
@@ -133,6 +139,7 @@ abstract class Room
     String? joinCode,
     _ir0hoo7j.RoomStatus? status,
     _in8sp60c.GameMode? gameMode,
+    int? headStartSeconds,
     int? hidingTimeMinutes,
     DateTime? startedAt = const _isc.$UndefinedDateTime(),
     DateTime? hidingEndsAt = const _isc.$UndefinedDateTime(),
@@ -150,6 +157,7 @@ abstract class Room
       'joinCode': joinCode,
       'status': status.toJson(),
       if (gameMode != null) 'gameMode': gameMode?.toJson(),
+      if (headStartSeconds != null) 'headStartSeconds': headStartSeconds,
       if (hidingTimeMinutes != null) 'hidingTimeMinutes': hidingTimeMinutes,
       if (startedAt != null) 'startedAt': startedAt?.toJson(),
       if (hidingEndsAt != null) 'hidingEndsAt': hidingEndsAt?.toJson(),
@@ -169,6 +177,7 @@ abstract class Room
       'joinCode': joinCode,
       'status': status.toJson(),
       if (gameMode != null) 'gameMode': gameMode?.toJson(),
+      if (headStartSeconds != null) 'headStartSeconds': headStartSeconds,
       if (hidingTimeMinutes != null) 'hidingTimeMinutes': hidingTimeMinutes,
       if (startedAt != null) 'startedAt': startedAt?.toJson(),
       if (hidingEndsAt != null) 'hidingEndsAt': hidingEndsAt?.toJson(),
@@ -194,6 +203,7 @@ class _RoomImpl extends Room {
     required String joinCode,
     _ir0hoo7j.RoomStatus? status,
     _in8sp60c.GameMode? gameMode,
+    int? headStartSeconds,
     int? hidingTimeMinutes,
     DateTime? startedAt,
     DateTime? hidingEndsAt,
@@ -206,6 +216,7 @@ class _RoomImpl extends Room {
          joinCode: joinCode,
          status: status,
          gameMode: gameMode,
+         headStartSeconds: headStartSeconds,
          hidingTimeMinutes: hidingTimeMinutes,
          startedAt: startedAt,
          hidingEndsAt: hidingEndsAt,
@@ -224,6 +235,7 @@ class _RoomImpl extends Room {
     String? joinCode,
     _ir0hoo7j.RoomStatus? status,
     Object? gameMode = _Undefined,
+    Object? headStartSeconds = _Undefined,
     Object? hidingTimeMinutes = _Undefined,
     DateTime? startedAt = const _isc.$UndefinedDateTime(),
     DateTime? hidingEndsAt = const _isc.$UndefinedDateTime(),
@@ -238,6 +250,9 @@ class _RoomImpl extends Room {
       joinCode: joinCode ?? this.joinCode,
       status: status ?? this.status,
       gameMode: gameMode is _in8sp60c.GameMode? ? gameMode : this.gameMode,
+      headStartSeconds: headStartSeconds is int?
+          ? headStartSeconds
+          : this.headStartSeconds,
       hidingTimeMinutes: hidingTimeMinutes is int?
           ? hidingTimeMinutes
           : this.hidingTimeMinutes,

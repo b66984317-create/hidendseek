@@ -389,11 +389,12 @@ class EndpointRoom extends _isc.EndpointRef {
     },
   );
 
-  /// Saves both of the player's latest votes while the room is in the lobby.
+  /// Saves all three of the player's latest votes while the room is in the lobby.
   _ida.Future<_i5qa9rnm.Lobby> submitVote(
     String joinCode,
     int userId,
     _ip29fwo1.GameMode mode,
+    int headStartSeconds,
     int hidingTimeMinutes,
   ) => caller.callServerEndpoint<_i5qa9rnm.Lobby>(
     'room',
@@ -402,6 +403,7 @@ class EndpointRoom extends _isc.EndpointRef {
       'joinCode': joinCode,
       'userId': userId,
       'mode': mode,
+      'headStartSeconds': headStartSeconds,
       'hidingTimeMinutes': hidingTimeMinutes,
     },
   );
@@ -413,6 +415,45 @@ class EndpointRoom extends _isc.EndpointRef {
   ) => caller.callServerEndpoint<_i5qa9rnm.Lobby>(
     'room',
     'startGame',
+    {
+      'joinCode': joinCode,
+      'userId': userId,
+    },
+  );
+
+  /// Starts another round with the same room settings and a new random chaser.
+  _ida.Future<_i5qa9rnm.Lobby> playAgain(
+    String joinCode,
+    int userId,
+  ) => caller.callServerEndpoint<_i5qa9rnm.Lobby>(
+    'room',
+    'playAgain',
+    {
+      'joinCode': joinCode,
+      'userId': userId,
+    },
+  );
+
+  /// Lets a player return to the lobby; only the host resets it for everyone.
+  _ida.Future<_i5qa9rnm.Lobby> returnToLobby(
+    String joinCode,
+    int userId,
+  ) => caller.callServerEndpoint<_i5qa9rnm.Lobby>(
+    'room',
+    'returnToLobby',
+    {
+      'joinCode': joinCode,
+      'userId': userId,
+    },
+  );
+
+  /// Removes a member from the room and publishes the updated player list.
+  _ida.Future<void> leaveRoom(
+    String joinCode,
+    int userId,
+  ) => caller.callServerEndpoint<void>(
+    'room',
+    'leaveRoom',
     {
       'joinCode': joinCode,
       'userId': userId,

@@ -29,6 +29,7 @@ abstract class Player
     bool? isHost,
     this.role,
     this.modeVote,
+    this.headStartVoteSeconds,
     this.hidingTimeVote,
   }) : isHost = isHost ?? false;
 
@@ -41,6 +42,7 @@ abstract class Player
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
     _in8sp60c.GameMode? modeVote,
+    int? headStartVoteSeconds,
     int? hidingTimeVote,
   }) = _PlayerImpl;
 
@@ -72,6 +74,7 @@ abstract class Player
           : _in8sp60c.GameMode.fromJson(
               (jsonSerialization['modeVote'] as String),
             ),
+      headStartVoteSeconds: jsonSerialization['headStartVoteSeconds'] as int?,
       hidingTimeVote: jsonSerialization['hidingTimeVote'] as int?,
     );
   }
@@ -100,7 +103,10 @@ abstract class Player
   /// This player's latest game mode vote.
   _in8sp60c.GameMode? modeVote;
 
-  /// This player's latest hiding time vote in whole minutes.
+  /// This player's latest head start vote in seconds.
+  int? headStartVoteSeconds;
+
+  /// This player's latest hiders' time vote in whole minutes.
   int? hidingTimeVote;
 
   /// Returns a shallow copy of this [Player]
@@ -115,6 +121,7 @@ abstract class Player
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
     _in8sp60c.GameMode? modeVote,
+    int? headStartVoteSeconds,
     int? hidingTimeVote,
   });
   @override
@@ -129,6 +136,8 @@ abstract class Player
       'isHost': isHost,
       if (role != null) 'role': role?.toJson(),
       if (modeVote != null) 'modeVote': modeVote?.toJson(),
+      if (headStartVoteSeconds != null)
+        'headStartVoteSeconds': headStartVoteSeconds,
       if (hidingTimeVote != null) 'hidingTimeVote': hidingTimeVote,
     };
   }
@@ -145,6 +154,8 @@ abstract class Player
       'isHost': isHost,
       if (role != null) 'role': role?.toJson(),
       if (modeVote != null) 'modeVote': modeVote?.toJson(),
+      if (headStartVoteSeconds != null)
+        'headStartVoteSeconds': headStartVoteSeconds,
       if (hidingTimeVote != null) 'hidingTimeVote': hidingTimeVote,
     };
   }
@@ -177,6 +188,7 @@ class _PlayerImpl extends Player {
     bool? isHost,
     _i17f1jjo.PlayerRole? role,
     _in8sp60c.GameMode? modeVote,
+    int? headStartVoteSeconds,
     int? hidingTimeVote,
   }) : super._(
          id: id,
@@ -187,6 +199,7 @@ class _PlayerImpl extends Player {
          isHost: isHost,
          role: role,
          modeVote: modeVote,
+         headStartVoteSeconds: headStartVoteSeconds,
          hidingTimeVote: hidingTimeVote,
        );
 
@@ -203,6 +216,7 @@ class _PlayerImpl extends Player {
     bool? isHost,
     Object? role = _Undefined,
     Object? modeVote = _Undefined,
+    Object? headStartVoteSeconds = _Undefined,
     Object? hidingTimeVote = _Undefined,
   }) {
     return Player(
@@ -214,6 +228,9 @@ class _PlayerImpl extends Player {
       isHost: isHost ?? this.isHost,
       role: role is _i17f1jjo.PlayerRole? ? role : this.role,
       modeVote: modeVote is _in8sp60c.GameMode? ? modeVote : this.modeVote,
+      headStartVoteSeconds: headStartVoteSeconds is int?
+          ? headStartVoteSeconds
+          : this.headStartVoteSeconds,
       hidingTimeVote: hidingTimeVote is int?
           ? hidingTimeVote
           : this.hidingTimeVote,
