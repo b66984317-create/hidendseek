@@ -15,24 +15,33 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   static const _storage = FlutterSecureStorage();
   final _username = TextEditingController();
   final _code = TextEditingController();
   StreamSubscription<Lobby>? _lobbySubscription;
   Timer? _gameRefreshTimer;
+  late final AnimationController _finishedAnimation;
   User? _user;
   Lobby? _lobby;
   GameMode _selectedMode = GameMode.simple;
-  int _selectedHidingTime = 10;
+  int _selectedHeadStart = 20;
+  int _selectedHidersTime = 10;
+  int _finishedScreen = 0;
   String? _joinCode;
   String? _error;
   bool _busy = true;
   bool _refreshInFlight = false;
+  bool _waitingForHost = false;
 
   @override
   void initState() {
     super.initState();
+    _finishedAnimation = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 3),
+    );
     _restoreUser();
   }
 
@@ -108,14 +117,28 @@ class _HomeScreenState extends State<HomeScreen> {
           (lobby) {
             if (!mounted) return;
             final isInitialSnapshot = _lobby == null;
+            final previous = _lobby;
             final ownPlayer = _playerForUser(lobby);
             setState(() {
               _lobby = lobby;
               if (isInitialSnapshot) {
                 _selectedMode = ownPlayer?.modeVote ?? GameMode.simple;
-                _selectedHidingTime = ownPlayer?.hidingTimeVote ?? 10;
+                _selectedHeadStart = ownPlayer?.headStartVoteSeconds ?? 20;
+                _selectedHidersTime = ownPlayer?.hidingTimeVote ?? 10;
+              }
+              if (lobby.status == RoomStatus.waiting) _waitingForHost = false;
+              if (lobby.status == RoomStatus.playing &&
+                  previous?.status != RoomStatus.playing) {
+                _finishedScreen = 0;
+                _waitingForHost = false;
               }
             });
+            if (lobby.phase == GamePhase.finished &&
+                previous?.phase != GamePhase.finished) {
+              _finishedAnimation.repeat(reverse: true);
+            } else if (lobby.phase != GamePhase.finished) {
+              _finishedAnimation.stop();
+            }
             if (lobby.status == RoomStatus.playing) _startGameRefresh();
             if (lobby.phase == GamePhase.finished ||
                 (lobby.phase == GamePhase.hunting &&
@@ -148,7 +171,8 @@ class _HomeScreenState extends State<HomeScreen> {
         code,
         userId,
         _selectedMode,
-        _selectedHidingTime,
+        _selectedHeadStart,
+        _selectedHidersTime,
       );
       if (mounted) setState(() => _lobby = lobby);
     });
@@ -165,6 +189,78 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Future<void> _playAgain() async {
+    final code = _joinCode;
+    final userId = _user?.id;
+    if (code == null || userId == null) return;
+    await _run(() async {
+      final lobby = await client.room.playAgain(code, userId);
+      if (mounted) setState(() => _lobby = lobby);
+      _startGameRefresh();
+    });
+  }
+
+  Future<void> _returnToLobby() async {
+    final code = _joinCode;
+    final userId = _user?.id;
+    if (code == null || userId == null) return;
+    await _run(() async {
+      final lobby = await client.room.returnToLobby(code, userId);
+      if (mounted) {
+        setState(() {
+          _lobby = lobby;
+          _waitingForHost = lobby.status != RoomStatus.waiting;
+        });
+      }
+    });
+  }
+
+  Future<void> _goHome() async {
+    final code = _joinCode;
+    final userId = _user?.id;
+    if (code != null && userId != null) {
+      try {
+        await client.room.leaveRoom(code, userId);
+      } catch (_) {
+        // Going home should remain possible if the room is already gone.
+      }
+    }
+    await _stopRoomUpdates();
+    await _storage.delete(key: 'roomCode');
+    if (!mounted) return;
+    setState(() {
+      _lobby = null;
+      _joinCode = null;
+      _waitingForHost = false;
+      _error = null;
+    });
+  }
+
+  Future<void> _leaveRoom() async {
+    final code = _joinCode;
+    final userId = _user?.id;
+    if (code == null || userId == null) return;
+    await _run(() async {
+      await client.room.leaveRoom(code, userId);
+      await _stopRoomUpdates();
+      await _storage.delete(key: 'roomCode');
+      if (mounted) {
+        setState(() {
+          _lobby = null;
+          _joinCode = null;
+          _waitingForHost = false;
+        });
+      }
+    });
+  }
+
+  Future<void> _stopRoomUpdates() async {
+    await _lobbySubscription?.cancel();
+    _lobbySubscription = null;
+    _gameRefreshTimer?.cancel();
+    _gameRefreshTimer = null;
+  }
+
   void _startGameRefresh() {
     if (_gameRefreshTimer != null || _joinCode == null || _user?.id == null) {
       return;
@@ -175,6 +271,15 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         final lobby = await client.room.getGameState(_joinCode!, _user!.id!);
         if (mounted) {
+          final previous = _lobby;
+          if (lobby.phase == GamePhase.finished &&
+              previous?.phase != GamePhase.finished) {
+            _finishedScreen = 0;
+            _waitingForHost = false;
+            _finishedAnimation.repeat(reverse: true);
+          } else if (lobby.phase != GamePhase.finished) {
+            _finishedAnimation.stop();
+          }
           setState(() {
             _lobby = lobby;
             _error = null;
@@ -218,6 +323,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _lobbySubscription?.cancel();
     _gameRefreshTimer?.cancel();
+    _finishedAnimation.dispose();
     _username.dispose();
     _code.dispose();
     super.dispose();
@@ -232,6 +338,14 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('HIDE & SEEK'),
         backgroundColor: const Color(0xff101b16),
         foregroundColor: const Color(0xfff5f2e8),
+        actions: [
+          if (_lobby != null)
+            IconButton(
+              tooltip: 'Leave room',
+              onPressed: _busy ? null : _leaveRoom,
+              icon: const Icon(Icons.exit_to_app),
+            ),
+        ],
       ),
       body: _busy && _user == null
           ? const Center(child: CircularProgressIndicator())
@@ -299,9 +413,36 @@ class _HomeScreenState extends State<HomeScreen> {
     ],
   );
 
-  Widget _buildLobby(ColorScheme colors) => _lobby!.status == RoomStatus.waiting
+  Widget _buildLobby(ColorScheme colors) => _waitingForHost
+      ? _buildWaitingForHost()
+      : _lobby!.status == RoomStatus.waiting
       ? _buildVotingLobby(colors)
       : _buildGame(colors);
+
+  Widget _buildWaitingForHost() {
+    final hostPresent = _lobby!.players.any((player) => player.isHost);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            hostPresent ? 'Waiting for host' : 'The host has left this room.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xfff5f2e8), fontSize: 24),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Room code: ${_lobby!.joinCode}',
+            style: const TextStyle(color: Color(0xffbac8bd)),
+          ),
+          if (!hostPresent) ...[
+            const SizedBox(height: 12),
+            FilledButton(onPressed: _goHome, child: const Text('Go to home')),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _buildVotingLobby(ColorScheme colors) {
     final lobby = _lobby!;
@@ -322,6 +463,14 @@ class _HomeScreenState extends State<HomeScreen> {
             fontWeight: FontWeight.w900,
           ),
         ),
+        if (!lobby.players.any((player) => player.isHost)) ...[
+          const SizedBox(height: 12),
+          const Text(
+            'The host has left this room.',
+            style: TextStyle(color: Color(0xfff5f2e8)),
+          ),
+          TextButton(onPressed: _goHome, child: const Text('Go to home')),
+        ],
         const SizedBox(height: 16),
         const Text(
           'Choose a mode',
@@ -355,24 +504,39 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        DropdownButtonFormField<int>(
-          initialValue: _selectedHidingTime,
-          decoration: _inputDecoration('Hiding time (minutes)'),
-          dropdownColor: const Color(0xff1c2a22),
+        Text(
+          'Head start: $_selectedHeadStart seconds',
           style: const TextStyle(color: Color(0xfff5f2e8)),
-          items: [
-            for (var minutes = 1; minutes <= 60; minutes++)
-              DropdownMenuItem(value: minutes, child: Text('$minutes minutes')),
-          ],
-          onChanged: (value) {
-            if (value != null) setState(() => _selectedHidingTime = value);
-          },
+        ),
+        Slider(
+          value: _selectedHeadStart.toDouble(),
+          min: 10,
+          max: 50,
+          divisions: 40,
+          activeColor: const Color(0xffd2f36b),
+          label: '$_selectedHeadStart seconds',
+          onChanged: (value) =>
+              setState(() => _selectedHeadStart = value.round()),
+        ),
+        Text(
+          "Hiders' time: $_selectedHidersTime minutes",
+          style: const TextStyle(color: Color(0xfff5f2e8)),
+        ),
+        Slider(
+          value: _selectedHidersTime.toDouble(),
+          min: 1,
+          max: 60,
+          divisions: 59,
+          activeColor: const Color(0xffd2f36b),
+          label: '$_selectedHidersTime minutes',
+          onChanged: (value) =>
+              setState(() => _selectedHidersTime = value.round()),
         ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _busy ? null : _submitVote,
           child: Text(
-            ownPlayer?.modeVote == null ? 'Submit votes' : 'Update votes',
+            'Submit vote',
           ),
         ),
         if (_error != null) ...[
@@ -396,19 +560,25 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(color: Color(0xfff5f2e8)),
             ),
             subtitle: Text(
-              player.modeVote == null || player.hidingTimeVote == null
+              player.modeVote == null ||
+                      player.headStartVoteSeconds == null ||
+                      player.hidingTimeVote == null
                   ? 'No vote yet'
-                  : '${_modeName(player.modeVote!)} · ${player.hidingTimeVote} min',
+                  : '${_modeName(player.modeVote!)} · ${player.headStartVoteSeconds}s · ${player.hidingTimeVote} min',
               style: const TextStyle(color: Color(0xffbac8bd)),
             ),
             trailing: player.isHost
                 ? const Text('HOST', style: TextStyle(color: Color(0xffd2f36b)))
                 : Icon(
-                    player.modeVote != null && player.hidingTimeVote != null
+                    player.modeVote != null &&
+                            player.headStartVoteSeconds != null &&
+                            player.hidingTimeVote != null
                         ? Icons.check_circle
                         : Icons.hourglass_empty,
                     color:
-                        player.modeVote != null && player.hidingTimeVote != null
+                        player.modeVote != null &&
+                            player.headStartVoteSeconds != null &&
+                            player.hidingTimeVote != null
                         ? const Color(0xffd2f36b)
                         : const Color(0xffbac8bd),
                   ),
@@ -416,13 +586,34 @@ class _HomeScreenState extends State<HomeScreen> {
         if (isHost) ...[
           const SizedBox(height: 8),
           FilledButton.icon(
-            onPressed: !_busy && lobby.players.length >= 2 ? _startGame : null,
+            onPressed:
+                !_busy &&
+                    lobby.players.length >= 2 &&
+                    lobby.players.any(
+                      (p) =>
+                          p.modeVote != null &&
+                          p.headStartVoteSeconds != null &&
+                          p.hidingTimeVote != null,
+                    )
+                ? _startGame
+                : null,
             icon: const Icon(Icons.play_arrow),
             label: const Text('Start game'),
           ),
           if (lobby.players.length < 2)
             const Text(
               'At least 2 players are needed to start.',
+              style: TextStyle(color: Color(0xffbac8bd)),
+            ),
+          if (lobby.players.length >= 2 &&
+              !lobby.players.any(
+                (p) =>
+                    p.modeVote != null &&
+                    p.headStartVoteSeconds != null &&
+                    p.hidingTimeVote != null,
+              ))
+            const Text(
+              'Vote before starting',
               style: TextStyle(color: Color(0xffbac8bd)),
             ),
         ] else
@@ -439,95 +630,203 @@ class _HomeScreenState extends State<HomeScreen> {
     final player = _playerForUser(lobby);
     final isChaser = player?.role == PlayerRole.chaser;
     final mode = lobby.gameMode ?? GameMode.simple;
-    final phaseLabel = switch (lobby.phase) {
-      GamePhase.hiding => 'HIDING',
-      GamePhase.hunting => 'HUNTING',
-      GamePhase.finished => 'FINISHED',
-      GamePhase.lobby => 'LOBBY',
-    };
-    final roleLabel = isChaser ? 'CHASER' : 'HIDER';
+    if (lobby.phase == GamePhase.finished) return _buildFinished(lobby, player);
 
-    return ListView(
-      children: [
-        if (_busy) const LinearProgressIndicator(),
-        Text(
-          'ROOM CODE',
-          style: TextStyle(color: colors.secondary, letterSpacing: 2),
-        ),
-        SelectableText(
-          lobby.joinCode,
-          style: const TextStyle(
-            color: Color(0xfff5f2e8),
-            fontSize: 36,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          _modeName(mode).toUpperCase(),
-          style: TextStyle(color: colors.secondary, letterSpacing: 2),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          roleLabel,
-          style: const TextStyle(
-            color: Color(0xfff5f2e8),
-            fontSize: 36,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          phaseLabel,
-          style: const TextStyle(
-            color: Color(0xffd2f36b),
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        if (lobby.phase == GamePhase.hiding) ...[
-          const SizedBox(height: 8),
+    final headStart = lobby.phase == GamePhase.hiding;
+    final totalSeconds = headStart
+        ? (lobby.headStartSeconds ?? 20)
+        : (mode == GameMode.unlimited
+              ? 0
+              : (lobby.hidingTimeMinutes ?? 1) * 60);
+    final remaining = lobby.secondsRemaining ?? 0;
+    final progress = totalSeconds == 0
+        ? 0.0
+        : (remaining / totalSeconds).clamp(0.0, 1.0);
+    final countdown = lobby.secondsRemaining == null
+        ? 'No time limit'
+        : headStart
+        ? '$remaining'
+        : _formatTime(remaining);
+
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
           Text(
-            isChaser
-                ? 'Wait while the hiders get ready.'
-                : 'Find a hiding place before the chaser starts.',
-            style: const TextStyle(color: Color(0xffbac8bd)),
+            _modeName(mode).toUpperCase(),
+            style: TextStyle(color: colors.secondary, letterSpacing: 2),
           ),
+          const SizedBox(height: 28),
+          Text(
+            isChaser ? 'CHASER' : 'HIDER',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xfff5f2e8),
+              fontSize: 48,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 32),
+          Text(
+            headStart ? 'Head start' : 'Time left',
+            style: const TextStyle(
+              color: Color(0xffd2f36b),
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: 230,
+            height: 230,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (lobby.secondsRemaining != null)
+                  SizedBox.expand(
+                    child: CircularProgressIndicator(
+                      value: progress,
+                      strokeWidth: 10,
+                      backgroundColor: const Color(0xff35443a),
+                      color: const Color(0xffd2f36b),
+                    ),
+                  ),
+                Text(
+                  countdown,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xfff5f2e8),
+                    fontSize: 42,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 16),
+            Text(_error!, style: TextStyle(color: colors.error)),
+          ],
         ],
-        if (lobby.phase == GamePhase.hiding || lobby.phase == GamePhase.hunting)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Text(
-              lobby.secondsRemaining == null
-                  ? 'No time limit'
-                  : _formatTime(lobby.secondsRemaining!),
+      ),
+    );
+  }
+
+  Widget _buildFinished(Lobby lobby, Player? player) {
+    if (_waitingForHost) return _buildWaitingForHost();
+    if (_finishedScreen == 0) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          _finishedAnimation.stop();
+          setState(() => _finishedScreen = 1);
+        },
+        child: Center(
+          child: AnimatedBuilder(
+            animation: _finishedAnimation,
+            builder: (context, child) {
+              final value = Curves.easeInOut.transform(
+                _finishedAnimation.value,
+              );
+              return Opacity(
+                opacity: 0.35 + value * 0.65,
+                child: Transform.scale(
+                  scale: 0.86 + value * 0.14,
+                  child: child,
+                ),
+              );
+            },
+            child: const Text(
+              'Finished!',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Color(0xfff5f2e8),
-                fontSize: 48,
+                fontSize: 56,
                 fontWeight: FontWeight.w900,
               ),
             ),
           ),
-        if (lobby.phase == GamePhase.finished)
-          const Padding(
-            padding: EdgeInsets.only(top: 24),
-            child: Text(
-              'Time is up, hiders win',
-              style: TextStyle(
-                color: Color(0xfff5f2e8),
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+        ),
+      );
+    }
+    if (_finishedScreen == 1) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _finishedScreen = 2),
+        child: const Center(
+          child: Text(
+            "Time's up, hiders win",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Color(0xfff5f2e8),
+              fontSize: 34,
+              fontWeight: FontWeight.w900,
             ),
           ),
-        if (_error != null)
-          Text(_error!, style: TextStyle(color: colors.error)),
-        Text(
-          'Hiding time: ${lobby.hidingTimeMinutes ?? 1} minutes',
-          style: const TextStyle(color: Color(0xffbac8bd)),
         ),
-      ],
+      );
+    }
+
+    final hostPresent = lobby.players.any((candidate) => candidate.isHost);
+    final isHost = player?.isHost ?? false;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: const Color(0xff1c2a22),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xff526459)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!hostPresent) ...[
+                const Text(
+                  'The host has left this room.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xfff5f2e8), fontSize: 20),
+                ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: _goHome,
+                  child: const Text('Go to home'),
+                ),
+              ] else ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _busy || !isHost ? null : _playAgain,
+                        child: Text(isHost ? 'Play again' : 'Waiting for host'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _busy ? null : _returnToLobby,
+                        child: const Text(
+                          'Return to lobby',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Color(0xfff08080)),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 
