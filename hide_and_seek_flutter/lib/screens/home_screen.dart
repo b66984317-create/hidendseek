@@ -149,9 +149,12 @@ class _HomeScreenState extends State<HomeScreen> {
     [
       TextField(
         controller: _username,
+        style: const TextStyle(color: Color(0xfff5f2e8)),
+        cursorColor: const Color(0xffd2f36b),
+        scrollPadding: const EdgeInsets.only(bottom: 160),
         textCapitalization: TextCapitalization.none,
         autocorrect: false,
-        decoration: const InputDecoration(labelText: 'Username'),
+        decoration: _inputDecoration('Username'),
       ),
       const SizedBox(height: 16),
       FilledButton(
@@ -174,9 +177,12 @@ class _HomeScreenState extends State<HomeScreen> {
       const SizedBox(height: 24),
       TextField(
         controller: _code,
+        style: const TextStyle(color: Color(0xfff5f2e8)),
+        cursorColor: const Color(0xffd2f36b),
+        scrollPadding: const EdgeInsets.only(bottom: 160),
         textCapitalization: TextCapitalization.characters,
         autocorrect: false,
-        decoration: const InputDecoration(labelText: 'Room code'),
+        decoration: _inputDecoration('Room code'),
       ),
       const SizedBox(height: 12),
       OutlinedButton(
@@ -262,5 +268,19 @@ class _HomeScreenState extends State<HomeScreen> {
         Text(_error!, style: TextStyle(color: colors.error)),
       ],
     ],
+  );
+
+  InputDecoration _inputDecoration(String label) => InputDecoration(
+    labelText: label,
+    labelStyle: const TextStyle(color: Color(0xffbac8bd)),
+    floatingLabelStyle: const TextStyle(color: Color(0xffd2f36b)),
+    filled: true,
+    fillColor: const Color(0xff1c2a22),
+    enabledBorder: const OutlineInputBorder(
+      borderSide: BorderSide(color: Color(0xff526459)),
+    ),
+    focusedBorder: const OutlineInputBorder(
+      borderSide: BorderSide(color: Color(0xffd2f36b), width: 2),
+    ),
   );
 }
