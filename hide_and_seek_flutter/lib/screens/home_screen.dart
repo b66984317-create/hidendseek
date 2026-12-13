@@ -20,10 +20,15 @@ class _HomeScreenState extends State<HomeScreen> {
   final _username = TextEditingController();
   final _code = TextEditingController();
   StreamSubscription<Lobby>? _lobbySubscription;
+  Timer? _gameRefreshTimer;
   User? _user;
   Lobby? _lobby;
+  GameMode _selectedMode = GameMode.simple;
+  int _selectedHidingTime = 10;
+  String? _joinCode;
   String? _error;
   bool _busy = true;
+  bool _refreshInFlight = false;
 
   @override
   void initState() {
@@ -34,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _restoreUser() async {
     final id = await _storage.read(key: 'userId');
     final name = await _storage.read(key: 'username');
+    final savedRoomCode = await _storage.read(key: 'roomCode');
     if (!mounted) return;
     setState(() {
       if (id != null && name != null) {
@@ -41,6 +47,9 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       _busy = false;
     });
+    if (_user?.id != null && savedRoomCode != null) {
+      await _watch(savedRoomCode);
+    }
   }
 
   Future<void> _claimUsername() async {
@@ -62,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (user?.id == null) return;
     await _run(() async {
       final room = await client.room.createRoom(user!.id!);
-      await _watch(room.joinCode);
+      await _enterRoom(room.joinCode);
     });
   }
 
@@ -76,23 +85,119 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     await _run(() async {
       await client.room.joinRoom(code, user!.id!);
-      await _watch(code);
+      await _enterRoom(code);
     });
+  }
+
+  Future<void> _enterRoom(String code) async {
+    await _storage.write(key: 'roomCode', value: code);
+    await _watch(code);
   }
 
   Future<void> _watch(String code) async {
     await _lobbySubscription?.cancel();
-    setState(() => _lobby = null);
+    _gameRefreshTimer?.cancel();
+    _joinCode = code;
+    setState(() {
+      _lobby = null;
+      _error = null;
+    });
     _lobbySubscription = client.room
         .watchLobby(code)
         .listen(
           (lobby) {
-            if (mounted) setState(() => _lobby = lobby);
+            if (!mounted) return;
+            final isInitialSnapshot = _lobby == null;
+            final ownPlayer = _playerForUser(lobby);
+            setState(() {
+              _lobby = lobby;
+              if (isInitialSnapshot) {
+                _selectedMode = ownPlayer?.modeVote ?? GameMode.simple;
+                _selectedHidingTime = ownPlayer?.hidingTimeVote ?? 10;
+              }
+            });
+            if (lobby.status == RoomStatus.playing) _startGameRefresh();
+            if (lobby.phase == GamePhase.finished ||
+                (lobby.phase == GamePhase.hunting &&
+                    lobby.gameMode == GameMode.unlimited)) {
+              _gameRefreshTimer?.cancel();
+              _gameRefreshTimer = null;
+            }
           },
           onError: (Object error) {
             if (mounted) setState(() => _error = '$error');
           },
         );
+  }
+
+  Player? _playerForUser(Lobby lobby) {
+    final userId = _user?.id;
+    if (userId == null) return null;
+    for (final player in lobby.players) {
+      if (player.userId == userId) return player;
+    }
+    return null;
+  }
+
+  Future<void> _submitVote() async {
+    final code = _joinCode;
+    final userId = _user?.id;
+    if (code == null || userId == null) return;
+    await _run(() async {
+      final lobby = await client.room.submitVote(
+        code,
+        userId,
+        _selectedMode,
+        _selectedHidingTime,
+      );
+      if (mounted) setState(() => _lobby = lobby);
+    });
+  }
+
+  Future<void> _startGame() async {
+    final code = _joinCode;
+    final userId = _user?.id;
+    if (code == null || userId == null) return;
+    await _run(() async {
+      final lobby = await client.room.startGame(code, userId);
+      if (mounted) setState(() => _lobby = lobby);
+      _startGameRefresh();
+    });
+  }
+
+  void _startGameRefresh() {
+    if (_gameRefreshTimer != null || _joinCode == null || _user?.id == null) {
+      return;
+    }
+    Future<void> refresh() async {
+      if (_refreshInFlight) return;
+      _refreshInFlight = true;
+      try {
+        final lobby = await client.room.getGameState(_joinCode!, _user!.id!);
+        if (mounted) {
+          setState(() {
+            _lobby = lobby;
+            _error = null;
+          });
+        }
+        if (lobby.phase == GamePhase.finished ||
+            (lobby.phase == GamePhase.hunting &&
+                lobby.gameMode == GameMode.unlimited)) {
+          _gameRefreshTimer?.cancel();
+          _gameRefreshTimer = null;
+        }
+      } catch (error) {
+        if (mounted) setState(() => _error = '$error');
+      } finally {
+        _refreshInFlight = false;
+      }
+    }
+
+    unawaited(refresh());
+    _gameRefreshTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => unawaited(refresh()),
+    );
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -112,6 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _lobbySubscription?.cancel();
+    _gameRefreshTimer?.cancel();
     _username.dispose();
     _code.dispose();
     super.dispose();
@@ -193,55 +299,254 @@ class _HomeScreenState extends State<HomeScreen> {
     ],
   );
 
-  Widget _buildLobby(ColorScheme colors) {
+  Widget _buildLobby(ColorScheme colors) => _lobby!.status == RoomStatus.waiting
+      ? _buildVotingLobby(colors)
+      : _buildGame(colors);
+
+  Widget _buildVotingLobby(ColorScheme colors) {
     final lobby = _lobby!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final ownPlayer = _playerForUser(lobby);
+    final isHost = ownPlayer?.isHost ?? false;
+    return ListView(
       children: [
+        if (_busy) const LinearProgressIndicator(),
         Text(
           'ROOM CODE',
           style: TextStyle(color: colors.secondary, letterSpacing: 2),
         ),
-        const SizedBox(height: 4),
         SelectableText(
           lobby.joinCode,
           style: const TextStyle(
             color: Color(0xfff5f2e8),
-            fontSize: 42,
+            fontSize: 36,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Choose a mode',
+          style: TextStyle(
+            color: Color(0xfff5f2e8),
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        RadioGroup<GameMode>(
+          groupValue: _selectedMode,
+          onChanged: (value) {
+            if (value != null) setState(() => _selectedMode = value);
+          },
+          child: Column(
+            children: [
+              for (final mode in GameMode.values)
+                RadioListTile<GameMode>(
+                  value: mode,
+                  activeColor: const Color(0xffd2f36b),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    _modeName(mode),
+                    style: const TextStyle(color: Color(0xfff5f2e8)),
+                  ),
+                  subtitle: Text(
+                    _modeDescription(mode),
+                    style: const TextStyle(color: Color(0xffbac8bd)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        DropdownButtonFormField<int>(
+          initialValue: _selectedHidingTime,
+          decoration: _inputDecoration('Hiding time (minutes)'),
+          dropdownColor: const Color(0xff1c2a22),
+          style: const TextStyle(color: Color(0xfff5f2e8)),
+          items: [
+            for (var minutes = 1; minutes <= 60; minutes++)
+              DropdownMenuItem(value: minutes, child: Text('$minutes minutes')),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _selectedHidingTime = value);
+          },
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: _busy ? null : _submitVote,
+          child: Text(
+            ownPlayer?.modeVote == null ? 'Submit votes' : 'Update votes',
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: TextStyle(color: colors.error)),
+        ],
+        const SizedBox(height: 20),
+        Text(
+          'PLAYERS  ·  ${lobby.players.length}',
+          style: TextStyle(color: colors.secondary),
+        ),
+        for (final player in lobby.players)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              player.isHost ? Icons.star : Icons.person,
+              color: colors.secondary,
+            ),
+            title: Text(
+              player.user?.username ?? 'Player',
+              style: const TextStyle(color: Color(0xfff5f2e8)),
+            ),
+            subtitle: Text(
+              player.modeVote == null || player.hidingTimeVote == null
+                  ? 'No vote yet'
+                  : '${_modeName(player.modeVote!)} · ${player.hidingTimeVote} min',
+              style: const TextStyle(color: Color(0xffbac8bd)),
+            ),
+            trailing: player.isHost
+                ? const Text('HOST', style: TextStyle(color: Color(0xffd2f36b)))
+                : Icon(
+                    player.modeVote != null && player.hidingTimeVote != null
+                        ? Icons.check_circle
+                        : Icons.hourglass_empty,
+                    color:
+                        player.modeVote != null && player.hidingTimeVote != null
+                        ? const Color(0xffd2f36b)
+                        : const Color(0xffbac8bd),
+                  ),
+          ),
+        if (isHost) ...[
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: !_busy && lobby.players.length >= 2 ? _startGame : null,
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Start game'),
+          ),
+          if (lobby.players.length < 2)
+            const Text(
+              'At least 2 players are needed to start.',
+              style: TextStyle(color: Color(0xffbac8bd)),
+            ),
+        ] else
+          const Text(
+            'Waiting for the host to start…',
+            style: TextStyle(color: Color(0xffbac8bd)),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildGame(ColorScheme colors) {
+    final lobby = _lobby!;
+    final player = _playerForUser(lobby);
+    final isChaser = player?.role == PlayerRole.chaser;
+    final mode = lobby.gameMode ?? GameMode.simple;
+    final phaseLabel = switch (lobby.phase) {
+      GamePhase.hiding => 'HIDING',
+      GamePhase.hunting => 'HUNTING',
+      GamePhase.finished => 'FINISHED',
+      GamePhase.lobby => 'LOBBY',
+    };
+    final roleLabel = isChaser ? 'CHASER' : 'HIDER';
+
+    return ListView(
+      children: [
+        if (_busy) const LinearProgressIndicator(),
+        Text(
+          'ROOM CODE',
+          style: TextStyle(color: colors.secondary, letterSpacing: 2),
+        ),
+        SelectableText(
+          lobby.joinCode,
+          style: const TextStyle(
+            color: Color(0xfff5f2e8),
+            fontSize: 36,
             fontWeight: FontWeight.w900,
           ),
         ),
         const SizedBox(height: 24),
         Text(
-          'PLAYERS  ·  ${lobby.players.length}',
-          style: TextStyle(color: colors.secondary),
+          _modeName(mode).toUpperCase(),
+          style: TextStyle(color: colors.secondary, letterSpacing: 2),
         ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: ListView(
-            children: [
-              for (final player in lobby.players)
-                ListTile(
-                  leading: Icon(
-                    player.isHost ? Icons.star : Icons.person,
-                    color: colors.secondary,
-                  ),
-                  title: Text(
-                    player.user?.username ?? 'Player',
-                    style: const TextStyle(color: Color(0xfff5f2e8)),
-                  ),
-                  trailing: player.isHost ? const Text('HOST') : null,
-                ),
-            ],
+        const SizedBox(height: 8),
+        Text(
+          roleLabel,
+          style: const TextStyle(
+            color: Color(0xfff5f2e8),
+            fontSize: 36,
+            fontWeight: FontWeight.w900,
           ),
         ),
-        const Text(
-          'Waiting for players…',
-          style: TextStyle(color: Color(0xffbac8bd)),
+        const SizedBox(height: 16),
+        Text(
+          phaseLabel,
+          style: const TextStyle(
+            color: Color(0xffd2f36b),
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        if (lobby.phase == GamePhase.hiding) ...[
+          const SizedBox(height: 8),
+          Text(
+            isChaser
+                ? 'Wait while the hiders get ready.'
+                : 'Find a hiding place before the chaser starts.',
+            style: const TextStyle(color: Color(0xffbac8bd)),
+          ),
+        ],
+        if (lobby.phase == GamePhase.hiding || lobby.phase == GamePhase.hunting)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text(
+              lobby.secondsRemaining == null
+                  ? 'No time limit'
+                  : _formatTime(lobby.secondsRemaining!),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Color(0xfff5f2e8),
+                fontSize: 48,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        if (lobby.phase == GamePhase.finished)
+          const Padding(
+            padding: EdgeInsets.only(top: 24),
+            child: Text(
+              'Time is up, hiders win',
+              style: TextStyle(
+                color: Color(0xfff5f2e8),
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        if (_error != null)
+          Text(_error!, style: TextStyle(color: colors.error)),
+        Text(
+          'Hiding time: ${lobby.hidingTimeMinutes ?? 1} minutes',
+          style: const TextStyle(color: Color(0xffbac8bd)),
         ),
       ],
     );
   }
+
+  String _modeName(GameMode mode) => switch (mode) {
+    GameMode.simple => 'Simple',
+    GameMode.unlimited => 'Unlimited',
+    GameMode.zombie => 'Zombie',
+  };
+
+  String _modeDescription(GameMode mode) => switch (mode) {
+    GameMode.simple => 'Caught hiders are out.',
+    GameMode.unlimited =>
+      'The hunt has no time limit and ends when everyone is caught.',
+    GameMode.zombie =>
+      'Caught hiders become chasers; the last hider left wins.',
+  };
+
+  String _formatTime(int seconds) =>
+      '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 
   Widget _panel(
     ColorScheme colors,
