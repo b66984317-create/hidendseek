@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hide_and_seek_client/hide_and_seek_client.dart';
 
 import '../client.dart';
+import 'ble_test_screen.dart';
 import '../widgets/finished_actions_panel.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -381,6 +382,14 @@ class _HomeScreenState extends State<HomeScreen>
       FilledButton(
         onPressed: _busy ? null : _claimUsername,
         child: const Text('Continue'),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const BleTestScreen()),
+        ),
+        icon: const Icon(Icons.bluetooth),
+        label: const Text('BLE test'),
       ),
     ],
   );
