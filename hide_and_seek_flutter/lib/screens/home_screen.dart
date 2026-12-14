@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hide_and_seek_client/hide_and_seek_client.dart';
 
 import '../client.dart';
+import '../widgets/finished_actions_panel.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -767,66 +768,14 @@ class _HomeScreenState extends State<HomeScreen>
       );
     }
 
-    final hostPresent = lobby.players.any((candidate) => candidate.isHost);
-    final isHost = player?.isHost ?? false;
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: const Color(0xff1c2a22),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xff526459)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!hostPresent) ...[
-                const Text(
-                  'The host has left this room.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xfff5f2e8), fontSize: 20),
-                ),
-                const SizedBox(height: 14),
-                FilledButton(
-                  onPressed: _goHome,
-                  child: const Text('Go to home'),
-                ),
-              ] else ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: _busy || !isHost ? null : _playAgain,
-                        child: Text(isHost ? 'Play again' : 'Waiting for host'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _busy ? null : _returnToLobby,
-                        child: const Text(
-                          'Return to lobby',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xfff08080)),
-                  ),
-                ],
-              ],
-            ],
-          ),
-        ),
-      ),
+    return FinishedActionsPanel(
+      hostPresent: lobby.players.any((candidate) => candidate.isHost),
+      isHost: player?.isHost ?? false,
+      busy: _busy,
+      error: _error,
+      onPlayAgain: _playAgain,
+      onReturnToLobby: _returnToLobby,
+      onGoHome: _goHome,
     );
   }
 
